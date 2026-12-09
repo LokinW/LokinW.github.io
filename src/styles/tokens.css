@@ -36,6 +36,7 @@
 
   /* Type */
   --font-sans: "Chillax", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fanwood Text", "Iowan Old Style", Georgia, serif;
   --font-weight-light: 300;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -93,6 +94,7 @@
   --radius-xl: 2rem;
   --radius-2xl: 3rem;
   --radius-full: 999px;
+  --radius-screen: 40px;
 
   /* Motion */
   --duration-fast: 150ms;
@@ -143,6 +145,9 @@
   --color-action-text: var(--sand-0);
   --color-accent: var(--coral-500);
   --color-focus: var(--sand-100);
+
+  /* The hero card the bust is shown on. */
+  --color-screen: var(--color-bg);
 
   /* 3D model base colour (read by BustScene at runtime) */
   --color-model: var(--sand-500);

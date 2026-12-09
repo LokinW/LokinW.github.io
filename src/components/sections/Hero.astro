@@ -3,75 +3,87 @@ import BustLab from '../three/BustLab';
 
 // The style lab panel ships only in preview builds (PUBLIC_LAB=true).
 const lab = import.meta.env.PUBLIC_LAB === 'true';
-import Button from '../ui/Button.astro';
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <BustLab client:only="react" lab={lab} />
-  <div class="hero__content container">
-    <h1 class="hero__title" id="hero-title" data-intro>Ich bin Sebastian.</h1>
-    <p class="hero__description" data-intro>
-      UX/UI-Designer mit einschlägiger Arbeitserfahrung in der Erstellung von Mobile-, Desktop und Web-Anwendungen.
-    </p>
-    <div data-intro><Button href="#contact" size="lg">Schreib' mir</Button></div>
+<section class="hero" aria-labelledby="hero-name">
+  <div class="hero__screen" data-intro-pending>
+    <BustLab client:only="react" lab={lab} />
+    <div class="hero__content">
+      <h1 class="hero__name" id="hero-name" data-hero-text>Sebastian Nikol</h1>
+      <p class="hero__role" data-hero-text><em>Design Engineer</em></p>
+    </div>
   </div>
 </section>
 
 <script>
-  // First visit only: header, then the hero copy. (The bust fades in via CSS once loaded.)
-  import { gsap } from 'gsap';
-  let seen = false;
-  try { seen = localStorage.getItem('introSeen') === '1'; localStorage.setItem('introSeen', '1'); } catch {}
-  if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    gsap.from('.site-header__nav', { y: -50, opacity: 0, duration: 1, delay: 1 });
-    gsap.from('[data-intro]', { y: 50, opacity: 0, duration: 1, stagger: 0.25, delay: 2.5 });
-  }
+  // Never leave the name hidden: if the intro can't run, show it anyway.
+  setTimeout(() => document.querySelector('.hero__screen')?.removeAttribute('data-intro-pending'), 12000);
 </script>
 
 <style>
   .hero {
-    position: relative;
-    min-height: calc(100svh - var(--header-height));
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding-bottom: clamp(var(--space-8), 10svh, var(--space-24));
+    padding: var(--space-3) clamp(var(--space-3), 1.8vw, var(--space-6)) 0;
     margin-top: calc(-1 * var(--header-height));
-    padding-top: var(--header-height);
-    background: linear-gradient(transparent 60%, color-mix(in srgb, var(--color-bg) 80%, transparent));
   }
-  /* The canvas is fixed behind the whole page; later sections cover it. */
-  .hero :global(.bust-scene) {
-    position: fixed;
+  .hero__screen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    height: calc(100svh - var(--space-3) * 2);
+    min-height: 26rem;
+    border-radius: var(--radius-screen);
+    background: var(--color-screen);
+    /* Safari: keep the canvas clipped to the rounded corners. */
+    -webkit-mask-image: -webkit-radial-gradient(white, black);
+  }
+  .hero__screen :global(.bust-scene) {
+    position: absolute;
     inset: 0;
-    z-index: var(--z-base);
+    z-index: 0;
     opacity: 0;
     transition: opacity var(--duration-slower) var(--ease-out);
     pointer-events: none;
   }
-  .hero :global(.bust-scene[data-ready]) { opacity: 1; }
+  .hero__screen :global(.bust-scene[data-ready]) { opacity: 1; }
+
   .hero__content {
     position: relative;
-    z-index: var(--z-raised);
+    z-index: 1;
+    height: 100%;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: clamp(var(--space-4), 2vw, var(--space-8));
-    text-align: center;
-    margin-top: 58svh;
+    justify-content: space-between;
+    gap: var(--space-8);
+    padding-inline: clamp(var(--space-6), 8.5%, 9rem);
+    color: #fff;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 1rem + 3vw, 4.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.005em;
   }
-  .hero__title {
-    color: var(--color-text-muted);
-    font-size: var(--text-display);
-    font-weight: var(--font-weight-regular);
-    letter-spacing: var(--tracking-tighter);
-    line-height: var(--leading-none);
-    text-transform: uppercase;
-    white-space: nowrap;
+  .hero__name,
+  .hero__role {
+    font: inherit;
+    margin: 0;
+    will-change: transform, opacity;
   }
-  .hero__description {
-    max-width: 45ch;
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
+  .hero__role em {
+    font-style: italic;
+    color: inherit;
+  }
+  .hero__screen[data-intro-pending] [data-hero-text] { opacity: 0; }
+
+  @media (max-width: 767px) {
+    .hero__content {
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: var(--space-1);
+      padding: 0 var(--space-6) var(--space-12);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero__screen[data-intro-pending] [data-hero-text] { opacity: 1; }
   }
 </style>

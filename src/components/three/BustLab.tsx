@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import BustScene from './BustScene';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import BustScene, { hasWebGL } from './BustScene';
 import {
-  applyPageColors, DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
+  applyPageColors, applyPreset as presetWithPage, migrate, TEXT_DIRECTIONS, TEXT_EASES,
+  DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
   type DitherSettings,
 } from './dither/settings';
 import { BLENDS, GRAIN_PRESETS, GRAIN_STORAGE_KEY, GRAIN_TYPES, type GrainSettings } from '../grain/grain';
@@ -34,7 +35,25 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
     dispatchEvent(new CustomEvent('look:grain', { detail: grain }));
   }, [lab, grain]);
 
-  useEffect(() => applyPageColors(settings), [settings.pageBg, settings.pageText, settings.pageTextMuted]);
+  useEffect(() => applyPageColors(settings), [settings.pageBg, settings.pageText, settings.pageTextMuted, settings.pageScreen]);
+
+  // Hero text intro, timed against the bust intro.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const textTimer = useRef<number | undefined>(undefined);
+  const onIntroStart = useCallback(() => {
+    clearTimeout(textTimer.current);
+    hideHeroText();
+    const s = settingsRef.current;
+    const instant = s.intro === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const delay = instant ? 0 : s.introDuration * 1000 * s.textStart;
+    textTimer.current = window.setTimeout(() => playHeroText(s, instant), delay);
+  }, []);
+  // Without WebGL there is no bust intro: show the text straight away.
+  useEffect(() => {
+    if (!hasWebGL()) playHeroText(settingsRef.current, true);
+    return () => clearTimeout(textTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!lab) return;
@@ -43,7 +62,7 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
 
   return (
     <>
-      <BustScene settings={settings} display={display} replay={replay} />
+      <BustScene settings={settings} display={display} replay={replay} onIntroStart={onIntroStart} />
       {lab && (
         <Panel
           settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)}
@@ -53,6 +72,38 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
       )}
     </>
   );
+}
+
+// --- Hero text -------------------------------------------------------------
+
+const heroScreen = () => document.querySelector<HTMLElement>('.hero__screen');
+const heroTexts = () => [...document.querySelectorAll<HTMLElement>('[data-hero-text]')];
+
+function hideHeroText() {
+  heroTexts().forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+  heroScreen()?.setAttribute('data-intro-pending', '');
+}
+
+/** Fade in from transparent while growing slightly and moving into place. */
+function playHeroText(s: DitherSettings, instant = false) {
+  const els = heroTexts();
+  heroScreen()?.removeAttribute('data-intro-pending');
+  if (instant) return;
+  els.forEach((el, i) => {
+    const d = s.textDistance;
+    const [dx, dy] =
+      s.textDirection === 'up' ? [0, d]
+      : s.textDirection === 'down' ? [0, -d]
+      : s.textDirection === 'in' ? [i === 0 ? -d : d, 0]
+      : [i === 0 ? d : -d, 0];
+    el.animate(
+      [
+        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${s.textScale})`, filter: `blur(${s.textBlur}px)` },
+        { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+      ],
+      { duration: s.textDuration, delay: i * s.textStagger, easing: TEXT_EASES[s.textEase], fill: 'backwards' },
+    );
+  });
 }
 
 function loadDisplay(): DisplaySettings {
@@ -117,7 +168,7 @@ function load(): DitherSettings {
   const fallback = SITE_LOOK.bust;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    return saved ? { ...fallback, ...saved } : fallback;
+    return saved ? { ...fallback, ...migrate(saved) } : fallback;
   } catch {
     return fallback;
   }
@@ -150,9 +201,9 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
     colors[i] = value;
     onChange({ ...s, colors });
   };
-  // Presets change the bust, not the page colours you picked.
+  // Presets change the bust style, not page colours, framing or text intro.
   const applyPreset = (key: string) => {
-    onChange({ ...PRESETS[key]!.settings, pageBg: s.pageBg, pageText: s.pageText, pageTextMuted: s.pageTextMuted });
+    onChange(presetWithPage(s, PRESETS[key]!.settings));
     onReplay();
   };
   const copy = async () => {
@@ -162,7 +213,7 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
       setTimeout(() => setCopied(false), 1500);
     } catch {}
   };
-  const bustOnly = (x: DitherSettings) => JSON.stringify({ ...x, pageBg: '', pageText: '', pageTextMuted: '' });
+  const bustOnly = (x: DitherSettings) => JSON.stringify(presetWithPage(PRESETS[DEFAULT_PRESET]!.settings, x));
   const activePreset = Object.entries(PRESETS).find(([, p]) => bustOnly(p.settings) === bustOnly(s))?.[0];
   const colorNames = colorLabels(s.mode);
 
@@ -238,6 +289,29 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
             <button type="button" className="lab__button lab__button--primary" onClick={onReplay}>Replay intro</button>
           </Section>
 
+          <Section title="Text intro">
+            <Slider label="Starts at" value={s.textStart} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)} %`} onChange={(v) => set('textStart', v)} />
+            <Slider label="Duration" value={s.textDuration} min={100} max={1500} step={10} unit="ms" onChange={(v) => set('textDuration', v)} />
+            <Row label="Easing">
+              <Select value={s.textEase} options={Object.keys(TEXT_EASES) as (keyof typeof TEXT_EASES)[]} labels={{ expo: 'Expo out (strongest)', quart: 'Quart out', cubic: 'Cubic out', back: 'Back out (overshoot)' }} onChange={(v) => set('textEase', v)} />
+            </Row>
+            <Slider label="Start scale" value={s.textScale} min={0.7} max={1.1} step={0.005} onChange={(v) => set('textScale', v)} />
+            <Slider label="Distance" value={s.textDistance} min={0} max={80} step={1} unit="px" onChange={(v) => set('textDistance', v)} />
+            <Row label="Direction">
+              <Select value={s.textDirection} options={TEXT_DIRECTIONS} labels={{ up: 'Up', down: 'Down', in: 'In from the sides', out: 'Out from the middle' }} onChange={(v) => set('textDirection', v)} />
+            </Row>
+            <Slider label="Stagger" value={s.textStagger} min={0} max={400} step={10} unit="ms" onChange={(v) => set('textStagger', v)} />
+            <Slider label="Start blur" value={s.textBlur} min={0} max={16} step={0.5} unit="px" onChange={(v) => set('textBlur', v)} />
+            <button type="button" className="lab__button lab__button--primary" onClick={onReplay}>Replay intro</button>
+          </Section>
+
+          <Section title="Bust">
+            <Slider label="Turn time" value={s.turnSeconds} min={10} max={240} step={1} unit="s" onChange={(v) => set('turnSeconds', v)} />
+            <Slider label="Position X" value={s.bustX} min={-1} max={1} step={0.01} onChange={(v) => set('bustX', v)} />
+            <Slider label="Position Y" value={s.bustY} min={-1} max={1} step={0.01} onChange={(v) => set('bustY', v)} />
+            <Slider label="Zoom" value={s.bustZoom} min={0.5} max={3} step={0.01} unit="×" onChange={(v) => set('bustZoom', v)} />
+          </Section>
+
           <Section title="Marks">
             <Row label="Mode">
               <Select value={s.mode} options={MODES} labels={MODE_LABELS} onChange={(v) => set('mode', v)} />
@@ -288,6 +362,7 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
           </Section>
 
           <Section title="Page">
+            <PageColorRow label="Screen card" cssVar="--color-screen" value={s.pageScreen} onChange={(v) => set('pageScreen', v)} />
             <PageColorRow label="Background" cssVar="--color-bg" value={s.pageBg} onChange={(v) => set('pageBg', v)} />
             <PageColorRow label="Text" cssVar="--color-text" value={s.pageText} onChange={(v) => set('pageText', v)} />
             <PageColorRow label="Muted text" cssVar="--color-text-muted" value={s.pageTextMuted} onChange={(v) => set('pageTextMuted', v)} />
@@ -391,15 +466,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Slider({ label, value, min, max, step, unit = '', onChange }: {
-  label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void;
+function Slider({ label, value, min, max, step, unit = '', format, onChange }: {
+  label: string; value: number; min: number; max: number; step: number; unit?: string;
+  format?: (v: number) => string; onChange: (v: number) => void;
 }) {
   const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
   return (
     <label className="lab__row">
       <span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <output>{value.toFixed(decimals)}{unit && ` ${unit}`}</output>
+      <output>{format ? format(value) : `${value.toFixed(decimals)}${unit ? ` ${unit}` : ''}`}</output>
     </label>
   );
 }

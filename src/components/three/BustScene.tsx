@@ -15,8 +15,6 @@ import {
 const MODEL_URL: string = import.meta.env.PUBLIC_MODEL_URL || '/models/bust.glb';
 // Overridable for preview builds served from a sub-path.
 const DRACO_PATH: string = import.meta.env.PUBLIC_DRACO_PATH || '/draco/';
-/** Seconds per full turn. */
-const SECONDS_PER_TURN = 48;
 /** Model height in scene units. */
 const MODEL_HEIGHT = 5.4;
 
@@ -29,7 +27,7 @@ const withDraco = (loader: GLTFLoader) => {
 const prefersReducedMotion = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Bust({ onReady }: { onReady: () => void }) {
+function Bust({ onReady, settings }: { onReady: () => void; settings: DitherSettings }) {
   const { scene } = useLoader(GLTFLoader, MODEL_URL, withDraco);
   const group = useRef<THREE.Group>(null);
   const direction = useRef(-1);
@@ -55,8 +53,13 @@ function Bust({ onReady }: { onReady: () => void }) {
   }, [scene]);
 
   // On portrait screens shrink the bust so it (mostly) fits the width.
-  const viewportWidth = useThree((s) => s.viewport.width);
-  const fit = Math.min(1, (viewportWidth * 1.05) / model.footprint);
+  const viewport = useThree((s) => s.viewport);
+  const portrait = viewport.width < viewport.height;
+  const fit = Math.min(1, (viewport.width * 1.05) / model.footprint);
+  // Framing inside the card. On portrait screens the bust is centred.
+  const zoom = settings.bustZoom * fit;
+  const x = portrait ? 0 : (settings.bustX * viewport.width) / 2;
+  const y = (settings.bustY * viewport.height) / 2 + 0.6 * fit + (1 - fit) * 0.9;
 
   useEffect(onReady, [onReady]);
 
@@ -74,11 +77,11 @@ function Bust({ onReady }: { onReady: () => void }) {
 
   useFrame((_, delta) => {
     if (!group.current || reducedMotion) return;
-    group.current.rotation.y += direction.current * delta * ((Math.PI * 2) / SECONDS_PER_TURN);
+    group.current.rotation.y += direction.current * delta * ((Math.PI * 2) / Math.max(5, settings.turnSeconds));
   });
 
   return (
-    <group ref={group} position={[0, 0.6 * fit + (1 - fit) * 0.9, 0]} rotation={[0, -1.1, 0]} scale={fit}>
+    <group ref={group} position={[x, y, 0]} rotation={[0, -1.1, 0]} scale={zoom}>
       <primitive object={model.root} />
     </group>
   );
@@ -96,8 +99,8 @@ function Lights({ angle, ambient }: { angle: number; ambient: number }) {
 }
 
 /** Renders the default scene to a target, then draws the style pass on screen. */
-function StylePass({ settings, display, ready, replay }: {
-  settings: DitherSettings; display: DisplaySettings; ready: boolean; replay: number;
+function StylePass({ settings, display, ready, replay, onIntroStart }: {
+  settings: DitherSettings; display: DisplaySettings; ready: boolean; replay: number; onIntroStart?: () => void;
 }) {
   const { gl, scene, camera, size } = useThree();
   const startRef = useRef<number | null>(null);
@@ -195,7 +198,7 @@ function StylePass({ settings, display, ready, replay }: {
   // Resolve colours now and whenever the theme changes.
   useEffect(() => {
     const update = () => {
-      colorsRef.current = [...settings.colors, settings.ornamentColor, '--color-bg', display.glowTint || settings.colors[0]]
+      colorsRef.current = [...settings.colors, settings.ornamentColor, '--color-screen', display.glowTint || settings.colors[0]]
         // The passes write raw values to the screen, so keep colours in the
         // sRGB numbers they were picked in (no linear conversion).
         .map((c) => new THREE.Color().setStyle(resolveColor(c), THREE.LinearSRGBColorSpace));
@@ -248,10 +251,14 @@ function StylePass({ settings, display, ready, replay }: {
 
     const now = state.clock.elapsedTime;
     if (!ready) u.uIntro.value = 0;
-    else if (s.intro === 'none' || prefersReducedMotion()) u.uIntro.value = 1;
     else {
-      if (startRef.current === null) startRef.current = now;
-      u.uIntro.value = Math.min(1, (now - startRef.current) / Math.max(0.3, s.introDuration));
+      if (startRef.current === null) {
+        startRef.current = now;
+        onIntroStart?.();
+      }
+      u.uIntro.value = s.intro === 'none' || prefersReducedMotion()
+        ? 1
+        : Math.min(1, (now - startRef.current) / Math.max(0.3, s.introDuration));
     }
 
     gl.setRenderTarget(target);
@@ -341,7 +348,7 @@ function StylePass({ settings, display, ready, replay }: {
   return null;
 }
 
-const hasWebGL = () => {
+export const hasWebGL = () => {
   try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
@@ -355,12 +362,15 @@ export interface BustSceneProps {
   display?: DisplaySettings;
   /** Increment to replay the intro. */
   replay?: number;
+  /** Called when the bust intro starts (also on replay). */
+  onIntroStart?: () => void;
 }
 
 export default function BustScene({
   settings = PRESETS[DEFAULT_PRESET]!.settings,
   display = DISPLAY_PRESETS[DEFAULT_DISPLAY]!.settings,
   replay = 0,
+  onIntroStart,
 }: BustSceneProps) {
   const [ready, setReady] = useState(false);
   const [webgl] = useState(hasWebGL);
@@ -374,9 +384,9 @@ export default function BustScene({
       >
         <Lights angle={settings.lightAngle} ambient={settings.ambient} />
         <Suspense fallback={null}>
-          <Bust onReady={() => setReady(true)} />
+          <Bust onReady={() => setReady(true)} settings={settings} />
         </Suspense>
-        <StylePass settings={settings} display={display} ready={ready} replay={replay} />
+        <StylePass settings={settings} display={display} ready={ready} replay={replay} onIntroStart={onIntroStart} />
       </Canvas>
     </div>
   );

@@ -17,6 +17,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.7",
+    "@fontsource/fanwood-text": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
     "astro": "^7.4.14",
     "gsap": "^3.15.1",

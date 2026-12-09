@@ -15,6 +15,17 @@ export type DotShape = (typeof DOT_SHAPES)[number];
 export const INTROS = ['converge', 'resolve', 'scan', 'none'] as const;
 export type Intro = (typeof INTROS)[number];
 
+export const TEXT_EASES = {
+  expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  quart: 'cubic-bezier(0.25, 1, 0.5, 1)',
+  cubic: 'cubic-bezier(0.33, 1, 0.68, 1)',
+  back: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+} as const;
+export type TextEase = keyof typeof TEXT_EASES;
+
+export const TEXT_DIRECTIONS = ['up', 'down', 'in', 'out'] as const;
+export type TextDirection = (typeof TEXT_DIRECTIONS)[number];
+
 export interface DitherSettings {
   mode: Mode;
   /** Cell size in CSS pixels. */
@@ -50,7 +61,24 @@ export interface DitherSettings {
   pageBg: string;
   pageText: string;
   pageTextMuted: string;
+  /** The hero card / screen colour. Empty = follow --color-bg. */
+  pageScreen: string;
   lightAngle: number;
+  /** Seconds per full turn of the bust. */
+  turnSeconds: number;
+  /** Bust framing inside the hero card: offset as a fraction of half the card, and zoom. */
+  bustX: number;
+  bustY: number;
+  bustZoom: number;
+  /** Hero text intro, timed against the bust intro. */
+  textStart: number;      // 0–1: when in the bust intro the text starts
+  textDuration: number;   // ms
+  textEase: TextEase;
+  textScale: number;      // start scale (grows to 1)
+  textDistance: number;   // px travelled
+  textDirection: TextDirection;
+  textStagger: number;    // ms between name and role
+  textBlur: number;       // start blur in px
   ambient: number;
   intro: Intro;
   introDuration: number;
@@ -81,7 +109,20 @@ const base: DitherSettings = {
   pageBg: '',
   pageText: '',
   pageTextMuted: '',
+  pageScreen: '',
   lightAngle: 20,
+  turnSeconds: 90,
+  bustX: 0.3,
+  bustY: -0.55,
+  bustZoom: 2,
+  textStart: 0.78,
+  textDuration: 400,
+  textEase: 'expo',
+  textScale: 0.94,
+  textDistance: 14,
+  textDirection: 'up',
+  textStagger: 70,
+  textBlur: 0,
   ambient: 0.12,
   intro: 'converge',
   introDuration: 2.8,
@@ -129,6 +170,27 @@ export const PRESETS: Record<string, { label: string; note: string; settings: Di
   },
 };
 
+/**
+ * Settings that belong to the page, not to a style: switching style presets
+ * keeps these as they are.
+ */
+export const KEEP_ON_PRESET = [
+  'pageBg', 'pageText', 'pageTextMuted', 'pageScreen', 'turnSeconds', 'bustX', 'bustY', 'bustZoom',
+  'textStart', 'textDuration', 'textEase', 'textScale', 'textDistance', 'textDirection', 'textStagger', 'textBlur',
+] as const satisfies readonly (keyof DitherSettings)[];
+
+export function applyPreset(current: DitherSettings, preset: DitherSettings): DitherSettings {
+  const next = { ...preset };
+  for (const k of KEEP_ON_PRESET) (next as any)[k] = current[k];
+  return next;
+}
+
+/** Older saved settings had the navy as page background; it's now the card's colour. */
+export function migrate(saved: Partial<DitherSettings>): Partial<DitherSettings> {
+  if (saved && !('pageScreen' in saved) && saved.pageBg) return { ...saved, pageScreen: saved.pageBg, pageBg: '' };
+  return saved;
+}
+
 export const DEFAULT_PRESET = 'halftone';
 export const STORAGE_KEY = 'bust-dither-settings-v1';
 
@@ -146,6 +208,7 @@ export const THEME_COLORS = [
 /** Page colour overrides, written as inline custom properties on <html>. */
 export const PAGE_COLOR_VARS = {
   pageBg: '--color-bg',
+  pageScreen: '--color-screen',
   pageText: '--color-text',
   pageTextMuted: '--color-text-muted',
 } as const;
