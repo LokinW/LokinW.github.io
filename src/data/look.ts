@@ -4,6 +4,7 @@
  */
 import { PRESETS, type DitherSettings } from '@/components/three/dither/settings';
 import { GRAIN_PRESETS, type GrainSettings } from '@/components/grain/grain';
+import { DISPLAY_PRESETS, type DisplaySettings } from '@/components/three/display/settings';
 
 export type PaletteChoice = 'original' | 'variant-light' | 'variant-dark' | 'variant-auto';
 
@@ -11,6 +12,7 @@ export interface SiteLook {
   palette: PaletteChoice;
   bust: DitherSettings;
   grain: GrainSettings;
+  display: DisplaySettings;
 }
 
 export const SITE_LOOK: SiteLook = {
@@ -48,4 +50,5 @@ export const SITE_LOOK: SiteLook = {
     coarseToFine: true,
   },
   grain: GRAIN_PRESETS.none!.settings,
+  display: DISPLAY_PRESETS.phosphor!.settings,
 };

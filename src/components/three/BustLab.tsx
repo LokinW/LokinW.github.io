@@ -6,6 +6,7 @@ import {
 } from './dither/settings';
 import { BLENDS, GRAIN_PRESETS, GRAIN_STORAGE_KEY, GRAIN_TYPES, type GrainSettings } from '../grain/grain';
 import { SITE_LOOK } from '@/data/look';
+import { DISPLAY_PRESETS, DISPLAY_STORAGE_KEY, MASKS, type DisplaySettings } from './display/settings';
 
 declare global {
   interface Window { claude?: { use: (name: string) => Promise<any> } }
@@ -18,8 +19,14 @@ declare global {
 export default function BustLab({ lab = false }: { lab?: boolean }) {
   const [settings, setSettings] = useState<DitherSettings>(() => (lab ? load() : SITE_LOOK.bust));
   const [grain, setGrain] = useState<GrainSettings>(() => (lab ? loadGrain() : SITE_LOOK.grain));
+  const [display, setDisplay] = useState<DisplaySettings>(() => (lab ? loadDisplay() : SITE_LOOK.display));
   const [replay, setReplay] = useState(0);
-  const sync = useLabSync(lab, settings, grain);
+  const sync = useLabSync(lab, settings, grain, display);
+
+  useEffect(() => {
+    if (!lab) return;
+    try { localStorage.setItem(DISPLAY_STORAGE_KEY, JSON.stringify(display)); } catch {}
+  }, [lab, display]);
 
   useEffect(() => {
     if (!lab) return;
@@ -36,15 +43,25 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
 
   return (
     <>
-      <BustScene settings={settings} replay={replay} />
+      <BustScene settings={settings} display={display} replay={replay} />
       {lab && (
         <Panel
           settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)}
           grain={grain} onGrainChange={setGrain} sync={sync}
+          display={display} onDisplayChange={setDisplay}
         />
       )}
     </>
   );
+}
+
+function loadDisplay(): DisplaySettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DISPLAY_STORAGE_KEY) ?? 'null');
+    return saved ? { ...SITE_LOOK.display, ...saved } : SITE_LOOK.display;
+  } catch {
+    return SITE_LOOK.display;
+  }
 }
 
 function loadGrain(): GrainSettings {
@@ -62,7 +79,7 @@ type SyncState = 'off' | 'saving' | 'synced' | 'error';
  * Saves the current look to the preview's database (when it runs as a
  * Claude artifact), so Claude can read it back and bake it into the site.
  */
-function useLabSync(lab: boolean, settings: DitherSettings, grain: GrainSettings): SyncState {
+function useLabSync(lab: boolean, settings: DitherSettings, grain: GrainSettings, display: DisplaySettings): SyncState {
   const [state, setState] = useState<SyncState>('off');
   const [db, setDb] = useState<any>(null);
   const [tick, setTick] = useState(0);
@@ -84,14 +101,14 @@ function useLabSync(lab: boolean, settings: DitherSettings, grain: GrainSettings
       let palette = 'original';
       try { palette = localStorage.getItem('palette-preview') ?? 'original'; } catch {}
       try {
-        await db.doc('lab/current').set({ bust: settings, grain, palette, savedAt: new Date().toISOString() });
+        await db.doc('lab/current').set({ bust: settings, grain, display, palette, savedAt: new Date().toISOString() });
         setState('synced');
       } catch {
         setState('error');
       }
     }, 900);
     return () => clearTimeout(t);
-  }, [db, settings, grain, tick]);
+  }, [db, settings, grain, display, tick]);
 
   return state;
 }
@@ -111,14 +128,18 @@ const MODE_LABELS: Record<string, string> = {
 };
 const INTRO_LABELS: Record<string, string> = { converge: 'Converge', resolve: 'Resolve', scan: 'Scan', none: 'None' };
 
-function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync }: {
+function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync, display: d, onDisplayChange }: {
   settings: DitherSettings;
   onChange: (s: DitherSettings) => void;
   onReplay: () => void;
   grain: GrainSettings;
   onGrainChange: (g: GrainSettings) => void;
   sync: SyncState;
+  display: DisplaySettings;
+  onDisplayChange: (d: DisplaySettings) => void;
 }) {
+  const setD = <K extends keyof DisplaySettings>(key: K, value: DisplaySettings[K]) => onDisplayChange({ ...d, [key]: value });
+  const activeDisplay = Object.entries(DISPLAY_PRESETS).find(([, p]) => JSON.stringify(p.settings) === JSON.stringify(d))?.[0];
   const setG = <K extends keyof GrainSettings>(key: K, value: GrainSettings[K]) => onGrainChange({ ...g, [key]: value });
   const activeGrain = Object.entries(GRAIN_PRESETS).find(([, p]) => JSON.stringify(p.settings) === JSON.stringify(g))?.[0];
   const [open, setOpen] = useState(true);
@@ -161,6 +182,51 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync 
                 </button>
               ))}
             </div>
+          </Section>
+
+          <Section title="Display">
+            <div className="lab__presets">
+              {Object.entries(DISPLAY_PRESETS).map(([key, p]) => (
+                <button key={key} type="button" className="lab__preset" aria-pressed={activeDisplay === key} onClick={() => onDisplayChange({ ...p.settings })} title={p.note}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            {d.enabled && (
+              <>
+                <Sub title="Light" />
+                <Slider label="Glow" value={d.bloom} min={0} max={2} step={0.01} onChange={(v) => setD('bloom', v)} />
+                <Slider label="Glow radius" value={d.bloomRadius} min={1} max={20} step={0.5} unit="px" onChange={(v) => setD('bloomRadius', v)} />
+                <Slider label="Glows above" value={d.bloomThreshold} min={0} max={0.9} step={0.01} onChange={(v) => setD('bloomThreshold', v)} />
+                <Slider label="Haze" value={d.halation} min={0} max={1.5} step={0.01} onChange={(v) => setD('halation', v)} />
+                <Slider label="Black glow" value={d.blackLift} min={0} max={0.4} step={0.005} onChange={(v) => setD('blackLift', v)} />
+                <ColorRow label="Glow tint" value={d.glowTint || s.colors[0]} onChange={(v) => setD('glowTint', v)} />
+                <Sub title="Glass" />
+                <Slider label="Ghost image" value={d.ghost} min={0} max={0.6} step={0.01} onChange={(v) => setD('ghost', v)} />
+                <Slider label="Ghost offset X" value={d.ghostOffset[0]} min={-40} max={40} step={1} unit="px" onChange={(v) => setD('ghostOffset', [v, d.ghostOffset[1]])} />
+                <Slider label="Ghost offset Y" value={d.ghostOffset[1]} min={-40} max={40} step={1} unit="px" onChange={(v) => setD('ghostOffset', [d.ghostOffset[0], v])} />
+                <Slider label="Edge light" value={d.edgeReflection} min={0} max={1.5} step={0.01} onChange={(v) => setD('edgeReflection', v)} />
+                <Slider label="Vignette" value={d.vignette} min={0} max={1} step={0.01} onChange={(v) => setD('vignette', v)} />
+                <Slider label="Colour fringe" value={d.aberration} min={0} max={2} step={0.01} onChange={(v) => setD('aberration', v)} />
+                <Slider label="Curvature" value={d.curvature} min={0} max={0.4} step={0.005} onChange={(v) => setD('curvature', v)} />
+                <Sub title="Pixels" />
+                <Row label="Mask">
+                  <Select value={d.mask} options={MASKS} labels={{ none: 'None', aperture: 'Aperture grille', slot: 'Slot mask', shadow: 'Shadow mask', led: 'LED' }} onChange={(v) => setD('mask', v)} />
+                </Row>
+                {d.mask !== 'none' && (
+                  <>
+                    <Slider label="Mask strength" value={d.maskStrength} min={0} max={1} step={0.01} onChange={(v) => setD('maskStrength', v)} />
+                    <Slider label="Mask scale" value={d.maskScale} min={1} max={6} step={0.5} unit="×" onChange={(v) => setD('maskScale', v)} />
+                  </>
+                )}
+                <Slider label="Scanlines" value={d.scanlines} min={0} max={1} step={0.01} onChange={(v) => setD('scanlines', v)} />
+                <Slider label="Line spacing" value={d.scanlinePeriod} min={2} max={8} step={0.5} unit="px" onChange={(v) => setD('scanlinePeriod', v)} />
+                <Sub title="Signal" />
+                <Slider label="Flicker" value={d.flicker} min={0} max={1} step={0.01} onChange={(v) => setD('flicker', v)} />
+                <Slider label="Rolling band" value={d.rollBar} min={0} max={1} step={0.01} onChange={(v) => setD('rollBar', v)} />
+                <Slider label="Noise" value={d.noise} min={0} max={1} step={0.01} onChange={(v) => setD('noise', v)} />
+              </>
+            )}
           </Section>
 
           <Section title="Intro">
@@ -310,6 +376,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </fieldset>
   );
+}
+
+function Sub({ title }: { title: string }) {
+  return <p className="lab__sub">{title}</p>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -521,6 +591,7 @@ const css = `
 .lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--lab-border); border-radius: var(--radius-sm); background: none; }
 .lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--lab-muted); }
 .lab__check input { accent-color: var(--lab-accent); }
+.lab__sub { margin: var(--space-1) 0 0; font-size: 11px; color: var(--lab-muted); opacity: 0.8; border-top: 1px dashed var(--lab-border); padding-top: var(--space-1); }
 .lab__sync { margin: 0; font-size: 11px; color: var(--lab-muted); }
 .lab__sync[data-state='synced']::before { content: '● '; color: #33c481; }
 .lab__sync[data-state='error'] { color: #ff8b93; }
