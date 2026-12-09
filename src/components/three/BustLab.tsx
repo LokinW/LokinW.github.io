@@ -133,6 +133,12 @@ function Panel({ settings: s, onChange, onReplay }: {
           </Section>
 
           <Section title="Colour">
+            {(s.mode === 'ascii' || s.mode === 'halftone') && (
+              <>
+                <Slider label="Bright from" value={s.split} min={0} max={1} step={0.01} onChange={(v) => set('split', v)} />
+                <Slider label="Blend" value={s.splitSoftness} min={0} max={0.5} step={0.01} onChange={(v) => set('splitSoftness', v)} />
+              </>
+            )}
             {colorNames.map((name, i) => (
               <ColorRow key={name} label={name} value={s.colors[i]!} onChange={(v) => setColor(i, v)} />
             ))}
@@ -162,7 +168,7 @@ function Panel({ settings: s, onChange, onReplay }: {
 
 function colorLabels(mode: DitherSettings['mode']): string[] {
   switch (mode) {
-    case 'halftone': return ['Dots', 'Dots (dark)'];
+    case 'halftone': return ['Bright dots', 'Dim dots'];
     case 'dither': return ['Pixels'];
     case 'ascii': return ['Bright chars', 'Dim chars', 'Intro flicker'];
     case 'mosaic': return ['Ramp 3', 'Ramp 2', 'Ramp 4 (light)', 'Ramp 1 (dark)'];

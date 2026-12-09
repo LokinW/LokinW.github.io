@@ -33,6 +33,8 @@ export const fragmentShader = /* glsl */ `
   uniform float uBrightness;
   uniform float uGamma;
   uniform float uThreshold;
+  uniform float uSplit;
+  uniform float uSplitSoft;
   uniform vec3 uColA;
   uniform vec3 uColB;
   uniform vec3 uColC;
@@ -71,6 +73,11 @@ export const fragmentShader = /* glsl */ `
   float tone(float l) {
     l = (l - 0.5) * uContrast + 0.5 + uBrightness;
     return pow(clamp(l, 0.0, 1.0), uGamma);
+  }
+
+  // 0 → dim colour, 1 → bright colour.
+  float splitMix(float l) {
+    return smoothstep(uSplit - uSplitSoft - 1e-3, uSplit + uSplitSoft + 1e-3, l);
   }
 
   // Anti-aliased fill for a signed distance (negative = inside).
@@ -177,8 +184,7 @@ export const fragmentShader = /* glsl */ `
       else if (uDotShape < 1.5) { vec2 q = abs(p) - r; d = max(q.x, q.y); }
       else d = (abs(p.x) + abs(p.y)) - r * 1.4;
       alpha = fill(d) * step(0.02, lum);
-      col = mix(uColB, uColA, smoothstep(0.15, 0.7, lum));
-      col = mix(uColA, col, 0.35);
+      col = mix(uColB, uColA, splitMix(lum));
     } else if (uMode < 1.5) {
       // 1-bit ordered dither at cell resolution.
       float t = matrixValue(cellId) + uThreshold;
@@ -188,8 +194,10 @@ export const fragmentShader = /* glsl */ `
       // ASCII: pick a glyph from the ramp.
       float idx = floor(clamp(lum, 0.0, 0.999) * uGlyphCount);
       vec2 guv = vec2((idx + cellUv.x) / uGlyphCount, cellUv.y);
-      alpha = texture2D(tGlyphs, guv).r * step(0.5, idx);
-      col = mix(uColB, uColA, smoothstep(0.3, 0.8, lum));
+      // Sharpen the glyph edge so thin characters stay legible at small sizes.
+      float g = texture2D(tGlyphs, guv).r;
+      alpha = smoothstep(0.2, 0.55, g) * step(0.5, idx);
+      col = mix(uColB, uColA, splitMix(lum));
     } else if (uMode < 3.5) {
       // Glyph mosaic: shape by brightness band, colour from the ramp.
       vec2 p = cellUv - 0.5;

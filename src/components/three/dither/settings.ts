@@ -30,6 +30,10 @@ export interface DitherSettings {
   dotShape: DotShape;
   /** Scales halftone dots (1 = touching at full brightness). */
   dotScale: number;
+  /** Brightness (0–1) where marks switch from the dim to the bright colour. */
+  split: number;
+  /** Width of the blend around the split (0 = hard edge). */
+  splitSoftness: number;
   /** ASCII ramp, darkest first. */
   charset: string;
   /** Mark colours: primary, secondary, tertiary, quaternary (used by the ramp modes). */
@@ -61,6 +65,8 @@ const base: DitherSettings = {
   matrix: 'bayer4',
   dotShape: 'circle',
   dotScale: 1,
+  split: 0.45,
+  splitSoftness: 0.12,
   charset: ' .:-=+*#%@',
   colors: ['--color-action', '--color-accent', '--color-text', '--color-border-strong'],
   ornament: false,

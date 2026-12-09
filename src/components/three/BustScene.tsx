@@ -126,6 +126,8 @@ function StylePass({ settings, ready, replay }: { settings: DitherSettings; read
           uBrightness: { value: 0 },
           uGamma: { value: 1 },
           uThreshold: { value: 0 },
+          uSplit: { value: 0.45 },
+          uSplitSoft: { value: 0.12 },
           uColA: { value: new THREE.Color() },
           uColB: { value: new THREE.Color() },
           uColC: { value: new THREE.Color() },
@@ -192,6 +194,8 @@ function StylePass({ settings, ready, replay }: { settings: DitherSettings; read
     u.uBrightness.value = s.brightness;
     u.uGamma.value = s.gamma;
     u.uThreshold.value = s.threshold;
+    u.uSplit.value = s.split ?? 0.45;
+    u.uSplitSoft.value = s.splitSoftness ?? 0.12;
     const [a, b, c, d, o] = colorsRef.current;
     if (a) { u.uColA.value.copy(a); u.uColB.value.copy(b); u.uColC.value.copy(c); u.uColD.value.copy(d); u.uOrnColor.value.copy(o); }
     u.uOrnament.value = s.ornament ? 1 : 0;
