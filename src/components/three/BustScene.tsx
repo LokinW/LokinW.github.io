@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
-const MODEL_URL = '/models/bust.glb';
+// Overridable for preview builds that host the model elsewhere.
+const MODEL_URL = import.meta.env.PUBLIC_MODEL_URL || '/models/bust.glb';
 const DRACO_PATH = '/draco/';
 /** Seconds per full turn (matches the old OrbitControls autoRotateSpeed 1.25). */
 const SECONDS_PER_TURN = 48;
 /** Model height in scene units. */
 const MODEL_HEIGHT = 5.4;
+
+const readModelColor = () =>
+  getComputedStyle(document.documentElement).getPropertyValue('--color-model').trim() || '#888878';
 
 const withDraco = (loader: GLTFLoader) => {
   const draco = new DRACOLoader();
@@ -31,7 +35,7 @@ function Bust({ onReady }: { onReady: () => void }) {
     const root = scene.clone(true);
     // The model ships without normals; flat shading derives them per face,
     // which reproduces the original sculpt's faceted detail exactly.
-    const material = new THREE.MeshStandardMaterial({ color: '#888878', roughness: 0.9, metalness: 0, flatShading: true });
+    const material = new THREE.MeshStandardMaterial({ color: readModelColor(), roughness: 0.9, metalness: 0, flatShading: true });
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = material;
     });
@@ -43,8 +47,18 @@ function Bust({ onReady }: { onReady: () => void }) {
     root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
     // Widest footprint while rotating, for fitting narrow (portrait) screens.
     const footprint = Math.max(size.x, size.z) * scale;
-    return { root, footprint };
+    return { root, footprint, material };
   }, [scene]);
+
+  // Follow the --color-model token when the theme changes.
+  useEffect(() => {
+    const update = () => model.material.color.set(readModelColor());
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', update);
+    return () => { observer.disconnect(); mq.removeEventListener('change', update); };
+  }, [model]);
 
   // On portrait screens shrink the bust so it (mostly) fits the width.
   const viewportWidth = useThree((s) => s.viewport.width);

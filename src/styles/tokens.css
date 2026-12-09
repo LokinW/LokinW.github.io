@@ -144,6 +144,14 @@
   --color-accent: var(--coral-500);
   --color-focus: var(--sand-100);
 
+  /* 3D model base colour (read by BustScene at runtime) */
+  --color-model: var(--sand-500);
+
+  /* Composite surfaces */
+  --gradient-contact: linear-gradient(rgb(169 169 151 / 0.8), rgb(93 93 83 / 0.8));
+  --gradient-case: radial-gradient(circle, var(--sand-700) 0%, var(--sand-950) 75%);
+  --shadow-control: 0.5px 1px 0.5px 0 rgb(11 12 15 / 0.4);
+
   /* Category colours (skills legend) */
   --color-category-web: var(--coral-500);
   --color-category-proto: var(--sand-500);

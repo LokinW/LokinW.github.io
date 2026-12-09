@@ -1,0 +1,66 @@
+---
+/**
+ * Dev/preview-only palette switcher. Rendered when the build sets
+ * PUBLIC_THEME_SWITCHER=true; production builds never include it.
+ */
+const options = [
+  { value: 'original', label: 'Original' },
+  { value: 'variant-light', label: 'Variante hell' },
+  { value: 'variant-dark', label: 'Variante dunkel' },
+  { value: 'variant-auto', label: 'Variante (System)' },
+];
+---
+
+<theme-switcher class="theme-switcher">
+  <label for="theme-select" class="visually-hidden">Farbschema</label>
+  <select id="theme-select">
+    {options.map((o) => <option value={o.value}>{o.label}</option>)}
+  </select>
+</theme-switcher>
+
+<script>
+  const KEY = 'palette-preview';
+  const apply = (v: string) => {
+    const html = document.documentElement;
+    if (v === 'original') {
+      delete html.dataset.palette;
+      delete html.dataset.theme;
+    } else {
+      html.dataset.palette = 'variant';
+      if (v === 'variant-auto') delete html.dataset.theme;
+      else html.dataset.theme = v === 'variant-dark' ? 'dark' : 'light';
+    }
+  };
+  class ThemeSwitcher extends HTMLElement {
+    connectedCallback() {
+      const select = this.querySelector('select')!;
+      let saved = 'variant-light';
+      try { saved = localStorage.getItem(KEY) ?? saved; } catch {}
+      select.value = saved;
+      apply(saved);
+      select.addEventListener('change', () => {
+        apply(select.value);
+        try { localStorage.setItem(KEY, select.value); } catch {}
+      });
+    }
+  }
+  customElements.define('theme-switcher', ThemeSwitcher);
+</script>
+
+<style>
+  .theme-switcher {
+    position: fixed;
+    left: var(--gutter);
+    bottom: var(--space-4);
+    z-index: var(--z-overlay);
+  }
+  select {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-control);
+  }
+</style>

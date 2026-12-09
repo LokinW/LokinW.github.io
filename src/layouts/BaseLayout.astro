@@ -4,6 +4,9 @@ import { site, personJsonLd } from '@/data/site';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
 import ToTop from '@/components/layout/ToTop.astro';
+import ThemeSwitcher from '@/components/layout/ThemeSwitcher.astro';
+
+const showThemeSwitcher = import.meta.env.PUBLIC_THEME_SWITCHER === 'true';
 
 interface Props {
   title?: string;
@@ -42,6 +45,18 @@ const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), sit
     <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@300,400,500,600,700&display=swap" />
 
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+    {showThemeSwitcher && (
+      <script is:inline>
+        // Apply the saved preview palette before first paint (no flash).
+        try {
+          var v = localStorage.getItem('palette-preview') || 'variant-light';
+          if (v !== 'original') {
+            document.documentElement.dataset.palette = 'variant';
+            if (v !== 'variant-auto') document.documentElement.dataset.theme = v === 'variant-dark' ? 'dark' : 'light';
+          }
+        } catch (e) {}
+      </script>
+    )}
     <slot name="head" />
   </head>
   <body id="top">
@@ -52,5 +67,6 @@ const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), sit
     </main>
     <Footer />
     <ToTop />
+    {showThemeSwitcher && <ThemeSwitcher />}
   </body>
 </html>

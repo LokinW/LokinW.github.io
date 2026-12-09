@@ -4,11 +4,29 @@ import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
+// Preview builds (published as a Claude artifact) can't use names that start
+// with "_", so they put assets in /assets and strip leading underscores.
+const preview = process.env.PREVIEW_BUILD === 'true';
+const strip = (n) => n.replace(/(^|\/)_+/g, '$1');
+
 export default defineConfig({
   site: 'https://www.sebastiannikol.de',
   // Keep the existing URLs (/work.html, /pages/bachelorarbeit.html, …)
   // so links and search rankings survive the migration.
-  build: { format: 'file' },
+  build: { format: 'file', ...(preview && { assets: 'assets' }) },
+  ...(preview && {
+    vite: {
+      build: {
+        rollupOptions: {
+          output: {
+            chunkFileNames: (c) => `assets/${strip(c.name)}.[hash].js`,
+            entryFileNames: (c) => `assets/${strip(c.name)}.[hash].js`,
+            assetFileNames: (a) => `assets/${strip((a.names?.[0] ?? 'asset').replace(/\.[^.]+$/, ''))}.[hash][extname]`,
+          },
+        },
+      },
+    },
+  }),
   trailingSlash: 'never',
   integrations: [
     react(),

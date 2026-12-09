@@ -35,7 +35,7 @@ import Button from '../ui/Button.astro';
     padding-bottom: clamp(var(--space-8), 10svh, var(--space-24));
     margin-top: calc(-1 * var(--header-height));
     padding-top: var(--header-height);
-    background: linear-gradient(transparent 60%, rgb(0 0 0 / 0.8));
+    background: linear-gradient(transparent 60%, color-mix(in srgb, var(--color-bg) 80%, transparent));
   }
   /* The canvas is fixed behind the whole page; later sections cover it. */
   .hero :global(.bust-scene) {

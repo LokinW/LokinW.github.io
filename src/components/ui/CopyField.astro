@@ -59,8 +59,8 @@ const { value, icon, label, copiedMessage } = Astro.props;
     min-height: var(--space-12);
     border-radius: var(--radius-pill);
     background: var(--color-action);
-    color: var(--color-text);
-    box-shadow: 0.5px 1px 0.5px 0 rgb(11 12 15 / 0.4);
+    color: var(--color-action-text);
+    box-shadow: var(--shadow-control);
   }
   .copy-field__value {
     display: flex;
@@ -77,7 +77,7 @@ const { value, icon, label, copiedMessage } = Astro.props;
     display: grid;
     place-items: center;
     width: var(--space-16);
-    border-left: 2px solid rgb(240 242 244 / 0.5);
+    border-left: 2px solid color-mix(in srgb, var(--color-action-text) 50%, transparent);
     border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
     font-size: var(--text-lg);
     transition: background var(--duration-base);

@@ -26,7 +26,7 @@ import Icon from '../ui/Icon.astro';
     margin-inline: auto;
     padding: var(--space-10) clamp(var(--space-4), 6vw, var(--space-12));
     border-radius: var(--radius-2xl);
-    background: linear-gradient(rgb(169 169 151 / 0.8), rgb(93 93 83 / 0.8));
+    background: var(--gradient-contact);
   }
   .contact-card__name {
     text-align: center;
@@ -48,9 +48,10 @@ import Icon from '../ui/Icon.astro';
     padding-inline: var(--space-4);
     border-radius: var(--radius-pill);
     background: var(--color-action);
+    color: var(--color-action-text);
     font-size: var(--text-lg);
     font-weight: var(--font-weight-light);
-    box-shadow: 0.5px 1px 0.5px 0 rgb(11 12 15 / 0.4);
+    box-shadow: var(--shadow-control);
     transition: background var(--duration-base);
   }
   .contact-card__link:hover { background: var(--color-action-hover); }

@@ -1,0 +1,168 @@
+/* ==========================================================================
+   Palette experiment: blue primary / coral-red secondary / tinted neutrals.
+   Active when <html data-palette="variant">. Light by default; dark via
+   data-theme="dark" or the OS setting (unless data-theme="light").
+   Layer 1 + 2 are the palette as supplied; layer 3 maps it onto the site's
+   semantic tokens, which is all the components ever read.
+   ========================================================================== */
+
+/* 1. Primitives */
+[data-palette='variant'] {
+  --primary-50: #f1f7ff;
+  --primary-100: #c6deff;
+  --primary-200: #9dc6ff;
+  --primary-300: #76b0ff;
+  --primary-400: #4e9aff;
+  --primary-500: #1b84ff;
+  --primary-600: #106dd7;
+  --primary-700: #1258ad;
+  --primary-800: #114585;
+  --primary-900: #0e305d;
+  --primary-950: #05162e;
+  --secondary-50: #fff4f4;
+  --secondary-100: #ffd1d2;
+  --secondary-200: #ffaeb2;
+  --secondary-300: #ff8b93;
+  --secondary-400: #ff6576;
+  --secondary-500: #ff2d5a;
+  --secondary-600: #da1748;
+  --secondary-700: #af1a3a;
+  --secondary-800: #87192e;
+  --secondary-900: #5e1520;
+  --secondary-950: #2f080e;
+  --tinted-neutral-50: #f5f7f8;
+  --tinted-neutral-100: #d7dce4;
+  --tinted-neutral-200: #bcc4d1;
+  --tinted-neutral-300: #a3aebe;
+  --tinted-neutral-400: #8e9aac;
+  --tinted-neutral-500: #7b8799;
+  --tinted-neutral-600: #657080;
+  --tinted-neutral-700: #515b68;
+  --tinted-neutral-800: #3f4650;
+  --tinted-neutral-900: #2c3138;
+  --tinted-neutral-950: #14161a;
+  --black-white-50: #ffffff;
+  --black-white-950: #000000;
+}
+
+/* 2. Palette semantics (light) */
+[data-palette='variant'] {
+  --background: var(--black-white-50);
+  --surface: var(--tinted-neutral-100);
+  --surface-muted: var(--tinted-neutral-50);
+  --text: var(--tinted-neutral-950);
+  --text-muted: var(--tinted-neutral-700);
+  --text-subtle: var(--tinted-neutral-400);
+  --border: var(--tinted-neutral-100);
+  --border-strong: var(--tinted-neutral-400);
+  --ring: var(--primary-500);
+  --primary: var(--primary-500);
+  --primary-hover: var(--primary-600);
+  --primary-foreground: var(--tinted-neutral-950);
+  --accent: var(--secondary-500);
+  --accent-hover: var(--secondary-600);
+  --on-accent: var(--tinted-neutral-950);
+
+  /* Values the supplied palette doesn't define, picked to fit it */
+  --inverse: var(--tinted-neutral-950);
+  --on-inverse: var(--tinted-neutral-50);
+  --on-inverse-muted: var(--tinted-neutral-300);
+  --model: var(--tinted-neutral-400);
+  --contact-from: var(--primary-200);
+  --contact-to: var(--primary-400);
+  --glow: var(--primary-200);
+  color-scheme: light;
+}
+
+/* Palette semantics (dark) – explicit toggle */
+[data-palette='variant'][data-theme='dark'] {
+  --background: var(--black-white-950);
+  --surface: var(--tinted-neutral-900);
+  --surface-muted: var(--tinted-neutral-900);
+  --text: var(--tinted-neutral-50);
+  --text-muted: var(--tinted-neutral-300);
+  --text-subtle: var(--tinted-neutral-500);
+  --border: var(--tinted-neutral-800);
+  --border-strong: var(--tinted-neutral-600);
+  --ring: var(--primary-300);
+  --primary: var(--primary-400);
+  --primary-hover: var(--primary-300);
+  --primary-foreground: var(--tinted-neutral-950);
+  --accent: var(--secondary-400);
+  --accent-hover: var(--secondary-300);
+  --on-accent: var(--tinted-neutral-950);
+  --inverse: var(--tinted-neutral-50);
+  --on-inverse: var(--tinted-neutral-950);
+  --on-inverse-muted: var(--tinted-neutral-700);
+  --model: var(--tinted-neutral-500);
+  --contact-from: var(--primary-700);
+  --contact-to: var(--primary-950);
+  --glow: var(--primary-900);
+  color-scheme: dark;
+}
+
+/* Palette semantics (dark) – follow the OS unless forced light */
+@media (prefers-color-scheme: dark) {
+  [data-palette='variant']:not([data-theme='light']) {
+    --background: var(--black-white-950);
+    --surface: var(--tinted-neutral-900);
+    --surface-muted: var(--tinted-neutral-900);
+    --text: var(--tinted-neutral-50);
+    --text-muted: var(--tinted-neutral-300);
+    --text-subtle: var(--tinted-neutral-500);
+    --border: var(--tinted-neutral-800);
+    --border-strong: var(--tinted-neutral-600);
+    --ring: var(--primary-300);
+    --primary: var(--primary-400);
+    --primary-hover: var(--primary-300);
+    --primary-foreground: var(--tinted-neutral-950);
+    --accent: var(--secondary-400);
+    --accent-hover: var(--secondary-300);
+    --on-accent: var(--tinted-neutral-950);
+    --inverse: var(--tinted-neutral-50);
+    --on-inverse: var(--tinted-neutral-950);
+    --on-inverse-muted: var(--tinted-neutral-700);
+    --model: var(--tinted-neutral-500);
+    --contact-from: var(--primary-700);
+    --contact-to: var(--primary-950);
+    --glow: var(--primary-900);
+    color-scheme: dark;
+  }
+}
+
+/* 3. Map onto the site's semantic tokens */
+[data-palette='variant'] {
+  --color-bg: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-muted);
+  --color-surface-inverse: var(--inverse);
+  --color-surface-glow: radial-gradient(circle, var(--glow) 0%, var(--surface) 75%);
+  --color-surface-glow-strong: radial-gradient(circle, color-mix(in srgb, var(--glow), var(--primary) 35%) 0%, var(--surface) 75%);
+
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-text-highlight: var(--primary);
+  --color-text-inverse: var(--on-inverse);
+  --color-text-inverse-muted: var(--on-inverse-muted);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--surface-muted);
+
+  --color-action: var(--primary);
+  --color-action-hover: var(--primary-hover);
+  --color-action-text: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-focus: var(--ring);
+
+  --color-category-web: var(--accent);
+  --color-category-proto: var(--primary);
+  --color-category-3d: var(--primary-300);
+  --color-category-office: var(--secondary-300);
+
+  --color-model: var(--model);
+  --gradient-contact: linear-gradient(var(--contact-from), var(--contact-to));
+  --gradient-case: radial-gradient(circle, var(--glow) 0%, var(--background) 75%);
+  --shadow-control: 0 1px 2px 0 color-mix(in srgb, var(--tinted-neutral-950) 25%, transparent);
+}
