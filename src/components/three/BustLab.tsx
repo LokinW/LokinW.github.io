@@ -252,6 +252,9 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync 
                   <Slider label="Animation" value={g.speed} min={0} max={30} step={1} unit="fps" onChange={(v) => setG('speed', v)} />
                 )}
                 <Slider label="Vignette" value={g.vignette} min={0} max={1} step={0.01} onChange={(v) => setG('vignette', v)} />
+                {g.vignette > 0 && (
+                  <Check label="Reverse (strongest in the centre)" checked={!!g.vignetteReverse} onChange={(v) => setG('vignetteReverse', v)} />
+                )}
                 <Row label="Blend">
                   <Select value={g.blend} options={BLENDS} onChange={(v) => setG('blend', v)} />
                 </Row>

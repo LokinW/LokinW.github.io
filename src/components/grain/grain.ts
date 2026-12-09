@@ -23,8 +23,10 @@ export interface GrainSettings {
   contrast: number;
   /** Amount of marks (dots, stipple, dither). */
   density: number;
-  /** Darken/fade towards the edges, 0–1. */
+  /** Vignette strength, 0–1. */
   vignette: number;
+  /** false: grain strongest at the edges. true: strongest in the centre, fading out. */
+  vignetteReverse: boolean;
   blend: Blend;
   /** Mark colour: hex or a theme token like '--color-text'. */
   color: string;
@@ -33,7 +35,7 @@ export interface GrainSettings {
 }
 
 const base: GrainSettings = {
-  type: 'none', opacity: 0.15, scale: 1, speed: 0, contrast: 1, density: 0.35, vignette: 0,
+  type: 'none', opacity: 0.15, scale: 1, speed: 0, contrast: 1, density: 0.35, vignette: 0, vignetteReverse: false,
   blend: 'normal', color: '--color-text', layer: 'over',
 };
 
@@ -49,7 +51,7 @@ export const GRAIN_PRESETS: Record<string, { label: string; note: string; settin
   },
   dots: {
     label: 'Dot screen', note: 'Fine regular dot grid (Cloudflare hero)',
-    settings: { ...base, type: 'dots', opacity: 0.14, scale: 1, density: 0.3, color: '--color-text' },
+    settings: { ...base, type: 'dots', opacity: 0.14, scale: 1, density: 0.3, color: '--color-text', vignette: 0.7, vignetteReverse: true },
   },
   scanlines: {
     label: 'Scanlines', note: 'Thin horizontal lines, slowly drifting',
@@ -129,7 +131,10 @@ export function renderGrain(el: HTMLElement, s: GrainSettings): () => void {
   // Edge vignette as a mask (dither does its own).
   if (s.vignette > 0 && s.type !== 'dither') {
     const inner = Math.round(70 - s.vignette * 55);
-    const mask = `radial-gradient(ellipse at center, rgb(0 0 0 / ${1 - s.vignette}) ${inner}%, #000 100%)`;
+    const faded = `rgb(0 0 0 / ${(1 - s.vignette).toFixed(3)})`;
+    const mask = s.vignetteReverse
+      ? `radial-gradient(ellipse at center, #000 ${inner}%, ${faded} 100%)`
+      : `radial-gradient(ellipse at center, ${faded} ${inner}%, #000 100%)`;
     st.maskImage = mask;
     st.setProperty('-webkit-mask-image', mask);
   }
@@ -225,7 +230,8 @@ export function renderGrain(el: HTMLElement, s: GrainSettings): () => void {
         for (let y = 0; y < h; y++)
           for (let x = 0; x < w; x++) {
             const d = Math.hypot(x - cx, y - cy) / maxD;
-            const t = Math.max(0, Math.min(1, (d - (1 - s.vignette) * 0.9) / Math.max(0.05, s.vignette)));
+            const edge = Math.max(0, Math.min(1, (d - (1 - s.vignette) * 0.9) / Math.max(0.05, s.vignette)));
+            const t = s.vignetteReverse ? Math.max(0, Math.min(1, (1 - d / 0.75) * s.vignette * 1.6)) : edge;
             const dark = Math.min(1, s.density + t * t);
             const on = bayer8[y % 8]![x % 8]! < dark;
             const i = (y * w + x) * 4;
