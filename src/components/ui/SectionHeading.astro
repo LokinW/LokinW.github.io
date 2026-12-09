@@ -1,0 +1,55 @@
+---
+/** Eyebrow + title block used at the top of sections and pages. */
+interface Props {
+  eyebrow?: string;
+  title: string;
+  level?: 1 | 2 | 3;
+  size?: 'md' | 'lg' | 'xl' | 'display';
+  align?: 'start' | 'center';
+  tone?: 'default' | 'muted' | 'inverse';
+  id?: string;
+  class?: string;
+}
+const { eyebrow, title, level = 2, size = 'lg', align = 'center', tone = 'default', id, class: className } = Astro.props;
+const H = `h${level}` as 'h1' | 'h2' | 'h3';
+---
+
+<header class:list={['section-heading', `section-heading--${align}`, `section-heading--${tone}`, className]}>
+  {eyebrow && <p class="section-heading__eyebrow">{eyebrow}</p>}
+  <H id={id} class:list={['section-heading__title', `section-heading__title--${size}`]}>{title}<slot name="after-title" /></H>
+  <slot />
+</header>
+
+<style>
+  .section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .section-heading--center {
+    align-items: center;
+    text-align: center;
+  }
+  .section-heading__eyebrow {
+    color: var(--color-text-highlight);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-light);
+  }
+  .section-heading__title {
+    font-weight: var(--font-weight-bold);
+    max-width: 25ch;
+  }
+  .section-heading__title--md { font-size: var(--text-3xl); }
+  .section-heading__title--lg { font-size: var(--text-5xl); }
+  .section-heading__title--xl { font-size: var(--text-6xl); }
+  .section-heading__title--display {
+    font-size: var(--text-display);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-none);
+    text-transform: uppercase;
+    max-width: none;
+  }
+  .section-heading--muted .section-heading__title { color: var(--color-text-muted); }
+  .section-heading--inverse .section-heading__title { color: var(--color-text-inverse-muted); }
+</style>

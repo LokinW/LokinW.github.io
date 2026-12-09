@@ -1,0 +1,122 @@
+---
+/**
+ * Read-only value with a copy-to-clipboard button.
+ * Feedback is announced to screen readers via a live region.
+ */
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  value: string;
+  icon?: IconName;
+  label: string;          // e.g. "E-Mail-Adresse"
+  copiedMessage: string;  // e.g. "Email wurde kopiert"
+}
+const { value, icon, label, copiedMessage } = Astro.props;
+---
+
+<copy-field class="copy-field" data-value={value} data-copied={copiedMessage}>
+  <span class="copy-field__value">
+    {icon && <Icon name={icon} class="copy-field__icon" />}
+    <span>{value}</span>
+  </span>
+  <button class="copy-field__button" type="button" aria-label={`${label} kopieren`} data-tooltip="Zum Kopieren klicken">
+    <Icon name="copy" class="copy-field__glyph copy-field__glyph--copy" />
+    <Icon name="check" class="copy-field__glyph copy-field__glyph--check" />
+  </button>
+  <span class="copy-field__status" role="status" aria-live="polite"></span>
+</copy-field>
+
+<script>
+  class CopyField extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button')!;
+      const status = this.querySelector<HTMLElement>('[role="status"]')!;
+      let timer: number | undefined;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(this.dataset.value ?? '');
+          status.textContent = this.dataset.copied ?? 'Kopiert';
+          this.toggleAttribute('data-done', true);
+        } catch {
+          status.textContent = 'Kopieren ist fehlgeschlagen.';
+        }
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          this.removeAttribute('data-done');
+          status.textContent = '';
+        }, 2500);
+      });
+    }
+  }
+  customElements.define('copy-field', CopyField);
+</script>
+
+<style>
+  .copy-field {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    min-height: var(--space-12);
+    border-radius: var(--radius-pill);
+    background: var(--color-action);
+    color: var(--color-text);
+    box-shadow: 0.5px 1px 0.5px 0 rgb(11 12 15 / 0.4);
+  }
+  .copy-field__value {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-inline: var(--space-4);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-light);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  :global(.copy-field__icon) { color: var(--color-text-muted); }
+  .copy-field__button {
+    display: grid;
+    place-items: center;
+    width: var(--space-16);
+    border-left: 2px solid rgb(240 242 244 / 0.5);
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    font-size: var(--text-lg);
+    transition: background var(--duration-base);
+  }
+  .copy-field__button:hover { background: var(--color-action-hover); }
+  :global(.copy-field__glyph) {
+    grid-area: 1 / 1;
+    transition: opacity var(--duration-slow), transform var(--duration-slow) var(--ease-out);
+  }
+  :global(.copy-field__glyph--check) { opacity: 0; transform: scale(0.5); }
+  .copy-field[data-done] :global(.copy-field__glyph--copy) { opacity: 0; transform: scale(0.5); }
+  .copy-field[data-done] :global(.copy-field__glyph--check) { opacity: 1; transform: none; }
+
+  /* Tooltip + confirmation bubble */
+  .copy-field__button::after,
+  .copy-field__status:not(:empty) {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-2));
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-light);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .copy-field__button::after {
+    content: attr(data-tooltip);
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition: opacity var(--duration-base), transform var(--duration-base) var(--ease-out);
+  }
+  .copy-field__button:hover::after { opacity: 1; transform: none; transition-delay: 500ms; }
+  .copy-field[data-done] .copy-field__button::after { opacity: 0; }
+
+  @media (max-width: 474px) {
+    :global(.copy-field__icon) { display: none; }
+    .copy-field__value { font-size: var(--text-sm); }
+    .copy-field__button { width: var(--space-12); }
+  }
+</style>

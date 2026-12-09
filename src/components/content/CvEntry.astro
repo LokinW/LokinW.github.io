@@ -1,0 +1,94 @@
+---
+import { Image } from 'astro:assets';
+import type { CvEntry } from '@/data/cv';
+import Card from '../ui/Card.astro';
+import Tag from '../ui/Tag.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props { entry: CvEntry; [attr: `data-${string}`]: string | boolean | undefined }
+const { entry, ...rest } = Astro.props;
+const typeIcon = { job: 'briefcase', degree: 'graduation-cap', school: 'book-open' } as const;
+---
+
+<Card as="li" class="cv-entry" {...rest}>
+  <div class="cv-entry__header">
+    <Tag>{entry.period}</Tag>
+    <Tag variant="filled" icon={typeIcon[entry.kind]} class="cv-entry__type">{entry.type}</Tag>
+    <div class="cv-entry__logo">
+      <Image src={entry.logo.src} alt={entry.logo.alt} width={96} style={entry.logo.style} />
+    </div>
+  </div>
+  <h3 class="cv-entry__title">{entry.title}</h3>
+  <div class="cv-entry__body">
+    {entry.description.map((p) => <p>{p}</p>)}
+  </div>
+  <div class="cv-entry__footer">
+    <span class="cv-entry__meta">
+      <Icon name="landmark" />
+      {entry.institution.href ? (
+        <a href={entry.institution.href} target="_blank" rel="noopener noreferrer">{entry.institution.name}</a>
+      ) : entry.institution.name}
+    </span>
+    <span class="cv-entry__meta"><Icon name="map-pin" />{entry.city}</span>
+  </div>
+</Card>
+
+<style>
+  .cv-entry {
+    list-style: none;
+    width: min(100%, 60ch);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+  .cv-entry__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border-strong);
+    font-size: var(--text-sm);
+  }
+  .cv-entry__logo {
+    width: var(--space-12);
+    height: var(--space-12);
+    flex-shrink: 0;
+  }
+  .cv-entry__logo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .cv-entry__title {
+    font-size: var(--text-2xl);
+  }
+  .cv-entry__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+  }
+  .cv-entry__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding-top: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-subtle);
+  }
+  .cv-entry__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .cv-entry__meta a { transition: color var(--duration-base); }
+  .cv-entry__meta a:hover { color: var(--color-text-muted); }
+
+  @media (max-width: 474px) {
+    :global(.cv-entry__type) { display: none; }
+  }
+</style>

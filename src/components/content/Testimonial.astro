@@ -1,0 +1,81 @@
+---
+import { Image } from 'astro:assets';
+import type { Reference } from '@/data/references';
+
+interface Props { reference: Reference }
+const { reference: r } = Astro.props;
+---
+
+<figure class="testimonial">
+  <blockquote class="testimonial__quote">
+    {r.quote.map((p, i) => <p>{i === 0 && '„'}{p}{i === r.quote.length - 1 && '“'}</p>)}
+    {r.note && <p class="testimonial__note">*{r.note}*</p>}
+  </blockquote>
+  <figcaption class="testimonial__person">
+    <Image src={r.photo} alt="" width={224} height={224} class="testimonial__photo" />
+    <span class="testimonial__meta">
+      <cite class="testimonial__name">{r.name}</cite>
+      <span>{r.company}</span>
+      <span>{r.role}</span>
+    </span>
+  </figcaption>
+</figure>
+
+<style>
+  .testimonial {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding-block: var(--space-8);
+    font-size: var(--text-lg);
+  }
+  .testimonial__quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 60ch;
+    margin-inline: auto;
+  }
+  .testimonial__note {
+    font-style: italic;
+    color: var(--color-text-muted);
+  }
+  .testimonial__person {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .testimonial__person :global(.testimonial__photo) {
+    width: clamp(5rem, 4rem + 3vw, 7rem);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 50%;
+    filter: saturate(0);
+  }
+  .testimonial__meta {
+    display: flex;
+    flex-direction: column;
+    color: var(--color-text-muted);
+  }
+  .testimonial__name {
+    font-style: normal;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  @media (min-width: 1024px) {
+    .testimonial {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--space-16);
+    }
+    .testimonial__quote { margin: 0; flex: 1; }
+    .testimonial__person {
+      flex-direction: column;
+      width: 20rem;
+      gap: var(--space-4);
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,271 @@
+---
+/**
+ * Living styleguide: every token and component variant on one page.
+ * Not linked from the site, excluded from the sitemap and noindexed.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Card from '@/components/ui/Card.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { icons, type IconName } from '@/components/ui/icons';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import Divider from '@/components/ui/Divider.astro';
+import CopyField from '@/components/ui/CopyField.astro';
+import Prose from '@/components/content/Prose.astro';
+import CvEntry from '@/components/content/CvEntry.astro';
+import Testimonial from '@/components/content/Testimonial.astro';
+import SkillList from '@/components/content/SkillList.astro';
+import ContactCard from '@/components/content/ContactCard.astro';
+import ProjectCard from '@/components/content/ProjectCard.astro';
+import { experience } from '@/data/cv';
+import { references } from '@/data/references';
+import { getCollection } from 'astro:content';
+
+const [project] = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+
+const ramp = ['0', '50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950', '1000'];
+const accents = ['coral-500', 'sky-500', 'mint-500'];
+const semantic = [
+  'bg', 'surface', 'surface-raised', 'surface-inverse',
+  'text', 'text-muted', 'text-subtle', 'text-highlight', 'text-inverse',
+  'border', 'border-strong', 'action', 'action-hover', 'accent', 'focus',
+];
+const typeScale = ['display', '6xl', '5xl', '4xl', '3xl', '2xl', 'xl', 'lg', 'base', 'sm', 'xs', '2xs'];
+const space = ['1', '2', '3', '4', '6', '8', '12', '16', '20', '24', '32', '40'];
+const radii = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full'];
+const iconNames = Object.keys(icons) as IconName[];
+
+const toc = [
+  ['colors', 'Farben'], ['type', 'Typografie'], ['space', 'Abstände & Radien'], ['icons', 'Icons'],
+  ['actions', 'Buttons & Tags'], ['surfaces', 'Flächen'], ['patterns', 'Muster'], ['motion', 'Bewegung'],
+];
+---
+
+<BaseLayout title="Styleguide" noindex>
+  <div class="sg container">
+    <SectionHeading eyebrow="Design System" title="Styleguide" level={1} size="lg">
+      <p class="sg__lede">
+        Tokens in <code>src/styles/tokens.css</code>, Komponenten in <code>src/components/</code>.
+        Komponenten verwenden nur semantische Tokens.
+      </p>
+    </SectionHeading>
+
+    <nav class="sg__toc" aria-label="Inhalt">
+      {toc.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+    </nav>
+
+    <!-- Colors -->
+    <section class="sg__section" id="colors">
+      <h2 class="sg__h2">Farben</h2>
+      <h3 class="sg__h3">Primitives · Sand</h3>
+      <div class="sg__swatches">
+        {ramp.map((step) => (
+          <div class="sg__swatch">
+            <span class="sg__chip" style={`background: var(--sand-${step})`}></span>
+            <code>--sand-{step}</code>
+          </div>
+        ))}
+      </div>
+      <h3 class="sg__h3">Primitives · Akzente</h3>
+      <div class="sg__swatches">
+        {accents.map((name) => (
+          <div class="sg__swatch">
+            <span class="sg__chip" style={`background: var(--${name})`}></span>
+            <code>--{name}</code>
+          </div>
+        ))}
+      </div>
+      <h3 class="sg__h3">Semantisch</h3>
+      <div class="sg__swatches">
+        {semantic.map((name) => (
+          <div class="sg__swatch">
+            <span class="sg__chip" style={`background: var(--color-${name})`}></span>
+            <code>--color-{name}</code>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Type -->
+    <section class="sg__section" id="type">
+      <h2 class="sg__h2">Typografie</h2>
+      <p class="sg__note">Chillax · fluide Skala von 360 px bis 1440 px Viewport (<code>clamp()</code>).</p>
+      <div class="sg__type">
+        {typeScale.map((step) => (
+          <div class="sg__type-row">
+            <code>--text-{step}</code>
+            <span style={`font-size: var(--text-${step}); line-height: var(--leading-tight)`}>Ich bin Sebastian.</span>
+          </div>
+        ))}
+      </div>
+      <h3 class="sg__h3">Gewichte</h3>
+      <div class="sg__weights">
+        {['light', 'regular', 'medium', 'semibold', 'bold'].map((w) => (
+          <span style={`font-weight: var(--font-weight-${w})`}>{w}</span>
+        ))}
+      </div>
+    </section>
+
+    <!-- Space & radii -->
+    <section class="sg__section" id="space">
+      <h2 class="sg__h2">Abstände & Radien</h2>
+      <div class="sg__space">
+        {space.map((s) => (
+          <div class="sg__space-row">
+            <code>--space-{s}</code>
+            <span class="sg__bar" style={`width: var(--space-${s})`}></span>
+          </div>
+        ))}
+      </div>
+      <div class="sg__radii">
+        {radii.map((r) => (
+          <div class="sg__radius">
+            <span style={`border-radius: var(--radius-${r})`}></span>
+            <code>--radius-{r}</code>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Icons -->
+    <section class="sg__section" id="icons">
+      <h2 class="sg__h2">Icons</h2>
+      <p class="sg__note">Lucide, inline zur Build-Zeit. <code>&lt;Icon name="mail" /&gt;</code></p>
+      <div class="sg__icons">
+        {iconNames.map((name) => (
+          <div class="sg__icon"><Icon name={name} size="1.5rem" /><code>{name}</code></div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section class="sg__section" id="actions">
+      <h2 class="sg__h2">Buttons & Tags</h2>
+      <h3 class="sg__h3">Button · Varianten</h3>
+      <div class="sg__row">
+        <Button>Primary</Button>
+        <Button variant="secondary">Secondary</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button iconStart="arrow-right">Mit Icon</Button>
+        <Button href="https://example.com" external iconEnd="external-link">Extern</Button>
+      </div>
+      <h3 class="sg__h3">Button · Größen</h3>
+      <div class="sg__row">
+        <Button size="sm">Small</Button>
+        <Button size="md">Medium</Button>
+        <Button size="lg">Large</Button>
+      </div>
+      <h3 class="sg__h3">Tag</h3>
+      <div class="sg__row">
+        <Tag>Mai 2024 – heute</Tag>
+        <Tag variant="filled" icon="briefcase">Vollzeit</Tag>
+        <Tag variant="filled" icon="graduation-cap">Master of Science</Tag>
+        <Tag>Datenanalyse: R</Tag>
+      </div>
+      <h3 class="sg__h3">CopyField</h3>
+      <div class="sg__narrow">
+        <CopyField value="hallo@example.com" icon="mail" label="E-Mail-Adresse" copiedMessage="Email wurde kopiert" />
+      </div>
+    </section>
+
+    <!-- Surfaces -->
+    <section class="sg__section" id="surfaces">
+      <h2 class="sg__h2">Flächen</h2>
+      <div class="sg__cards">
+        <Card><span class="sg__card-title">Card · solid</span><p>Standardfläche, z. B. Lebenslauf.</p></Card>
+        <Card variant="glow" interactive><span class="sg__card-title">Card · glow</span><p>Radialer Verlauf, z. B. Projekte. Hover verstärkt.</p></Card>
+        <Card variant="inverse"><span class="sg__card-title">Card · inverse</span><p>Cremefarbene Fläche, z. B. „Über mich“.</p></Card>
+      </div>
+      <h3 class="sg__h3">Section Heading</h3>
+      <SectionHeading eyebrow="Eyebrow" title="Section title" size="md" />
+      <h3 class="sg__h3">Divider</h3>
+      <Divider />
+      <h3 class="sg__h3">Prose</h3>
+      <Card>
+        <Prose>
+          <h2>Überschrift</h2>
+          <p>Fließtext mit <a href="#prose">Link</a>, <strong>Hervorhebung</strong> und normalem Text.</p>
+          <ul><li>Listenpunkt eins</li><li>Listenpunkt zwei</li></ul>
+        </Prose>
+      </Card>
+    </section>
+
+    <!-- Patterns -->
+    <section class="sg__section" id="patterns">
+      <h2 class="sg__h2">Muster</h2>
+      <h3 class="sg__h3">ProjectCard</h3>
+      {project && <ProjectCard project={project} />}
+      <h3 class="sg__h3">CvEntry</h3>
+      <ol class="sg__narrow" role="list" style="padding:0"><CvEntry entry={experience[0]!} /></ol>
+      <h3 class="sg__h3">Testimonial</h3>
+      <Testimonial reference={references[3]!} />
+      <h3 class="sg__h3">SkillList (Hover zeigt Kategorie)</h3>
+      <SkillList />
+      <h3 class="sg__h3">ContactCard</h3>
+      <ContactCard />
+    </section>
+
+    <!-- Motion -->
+    <section class="sg__section" id="motion">
+      <h2 class="sg__h2">Bewegung</h2>
+      <p class="sg__note">
+        <code>--duration-fast/base/slow/slower</code>, <code>--ease-standard/out/in-out</code>.
+        Scroll-Reveals über <code>data-reveal</code> (<code>up</code>, <code>down</code>, <code>drop</code>).
+        Bei <code>prefers-reduced-motion</code> sind alle Dauern 0.
+      </p>
+      <div class="sg__motion">
+        {['fast', 'base', 'slow', 'slower'].map((d) => (
+          <div class="sg__motion-demo" style={`--d: var(--duration-${d})`}><span></span><code>{d}</code></div>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sg { display: flex; flex-direction: column; gap: var(--space-16); padding-block: var(--space-8); }
+  .sg__lede { color: var(--color-text-muted); max-width: 60ch; }
+  .sg code { font-family: ui-monospace, monospace; font-size: 0.85em; color: var(--color-text-muted); }
+  .sg__toc { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-6); font-size: var(--text-sm); color: var(--color-text-muted); }
+  .sg__toc a:hover { color: var(--color-text); }
+  .sg__section { display: flex; flex-direction: column; gap: var(--space-6); scroll-margin-top: var(--space-8); }
+  .sg__h2 { font-size: var(--text-3xl); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-border); }
+  .sg__h3 { font-size: var(--text-lg); color: var(--color-text-muted); font-weight: var(--font-weight-medium); }
+  .sg__note { color: var(--color-text-muted); }
+  .sg__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+  .sg__narrow { width: min(100%, 36rem); }
+
+  .sg__swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-4); }
+  .sg__swatch { display: flex; flex-direction: column; gap: var(--space-2); }
+  .sg__chip { height: var(--space-16); border-radius: var(--radius-md); border: 1px solid var(--color-border-subtle); }
+
+  .sg__type { display: flex; flex-direction: column; gap: var(--space-4); }
+  .sg__type-row { display: grid; grid-template-columns: 9rem 1fr; align-items: baseline; gap: var(--space-4); overflow: hidden; }
+  .sg__type-row span { white-space: nowrap; }
+  .sg__weights { display: flex; flex-wrap: wrap; gap: var(--space-8); font-size: var(--text-2xl); }
+
+  .sg__space { display: flex; flex-direction: column; gap: var(--space-2); }
+  .sg__space-row { display: grid; grid-template-columns: 9rem 1fr; align-items: center; gap: var(--space-4); }
+  .sg__bar { height: var(--space-3); background: var(--color-accent); border-radius: var(--radius-xs); }
+  .sg__radii { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+  .sg__radius { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+  .sg__radius span { width: var(--space-20); height: var(--space-20); background: var(--color-action); }
+
+  .sg__icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-4); }
+  .sg__icon { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); }
+
+  .sg__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-4); }
+  .sg__cards p { margin-top: var(--space-2); }
+  .sg__card-title { font-weight: var(--font-weight-semibold); }
+
+  .sg__motion { display: flex; flex-direction: column; gap: var(--space-3); }
+  .sg__motion-demo { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: var(--space-4); }
+  .sg__motion-demo span {
+    width: var(--space-6); height: var(--space-6); border-radius: var(--radius-full); background: var(--color-accent);
+    transition: transform var(--d) var(--ease-out);
+    grid-column: 2;
+  }
+  .sg__motion-demo code { grid-row: 1; grid-column: 1; }
+  .sg__motion:hover .sg__motion-demo span { transform: translateX(min(30rem, 50vw)); }
+</style>

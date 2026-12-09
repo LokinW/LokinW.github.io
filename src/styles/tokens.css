@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Design tokens
+   --------------------------------------------------------------------------
+   Two layers:
+   1. Primitives  – raw values (--sand-*, --coral-*, --space-*, …).
+                    Never reference these from components.
+   2. Semantic    – what a value is *for* (--color-text-muted, --radius-card…).
+                    Components only use these, so a redesign mostly means
+                    re-pointing semantic tokens at different primitives.
+   Component-level tokens (e.g. --button-bg) live inside each component and
+   default to semantic tokens.
+   ========================================================================== */
+
+:root {
+  /* ---- 1. Primitives ---------------------------------------------------- */
+
+  /* Warm neutral ramp (the site's "sand" greys). Values marked * are the
+     original palette; the rest fill the gaps. */
+  --sand-0: #ffffe3;    /* * cream, former --clr-light */
+  --sand-50: #f6f6da;
+  --sand-100: #ede0d4;  /* * former --clr-turqu (highlight beige) */
+  --sand-200: #d6d6c0;
+  --sand-300: #c0c0ab;
+  --sand-400: #a9a997;  /* * former --clr-db1 */
+  --sand-500: #888878;  /* * former --clr-db15 */
+  --sand-600: #73736a;
+  --sand-700: #5d5d53;  /* * former --clr-db2 */
+  --sand-800: #33332e;
+  --sand-900: #1c1c19;
+  --sand-950: #10100e;  /* * former --clr-db3 */
+  --sand-1000: #000000; /* * former --clr-dark */
+
+  --coral-500: #a15358; /* * former --clr-coral */
+  --sky-500: #37a5cc;
+  --mint-500: #33c481;
+
+  /* Type */
+  --font-sans: "Chillax", ui-sans-serif, system-ui, sans-serif;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Fluid type scale (min @ 360px → max @ 1440px viewport). Replaces the
+     per-breakpoint font-size overrides of the old stylesheets. */
+  --text-2xs: 0.625rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: clamp(0.9375rem, 0.896rem + 0.185vw, 1.0625rem);
+  --text-lg: clamp(1rem, 0.917rem + 0.37vw, 1.25rem);
+  --text-xl: clamp(1.125rem, 1.042rem + 0.37vw, 1.375rem);
+  --text-2xl: clamp(1.25rem, 1.083rem + 0.741vw, 1.75rem);
+  --text-3xl: clamp(1.5rem, 1.25rem + 1.111vw, 2.25rem);
+  --text-4xl: clamp(1.875rem, 1.458rem + 1.852vw, 3.125rem);
+  --text-5xl: clamp(2.25rem, 1.583rem + 2.963vw, 4.25rem);
+  --text-6xl: clamp(2.25rem, 0.75rem + 6.667vw, 6.75rem);
+  --text-display: clamp(2.25rem, -0.167rem + 10.741vw, 9.5rem);
+
+  --leading-none: 0.85;
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+
+  --tracking-tighter: -0.05em;
+  --tracking-tight: -0.03em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.03em;
+  --tracking-widest: 0.2em;
+
+  /* Space (4px base) */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+  --space-40: 10rem;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 1rem;
+  --radius-xl: 2rem;
+  --radius-2xl: 3rem;
+  --radius-full: 999px;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 500ms;
+  --duration-slower: 1000ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Layers */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-overlay: 900;
+  --z-nav: 998;
+  --z-header: 999;
+
+  /* Breakpoints (for reference; CSS custom properties can't be used inside
+     @media, so components use these literal values):
+       xs 475px · sm 640px · md 768px · lg 1024px · xl 1280px · 2xl 1536px */
+
+  /* ---- 2. Semantic ------------------------------------------------------ */
+
+  /* Surfaces */
+  --color-bg: var(--sand-1000);
+  --color-surface: var(--sand-950);
+  --color-surface-raised: var(--sand-900);
+  --color-surface-inverse: var(--sand-0);
+  --color-surface-glow: radial-gradient(circle, rgb(93 93 83 / 0.5) 0%, rgb(16 16 14 / 0.8) 75%);
+  --color-surface-glow-strong: radial-gradient(circle, rgb(93 93 83 / 0.9) 0%, rgb(16 16 14 / 0.8) 75%);
+
+  /* Text */
+  --color-text: var(--sand-0);
+  --color-text-muted: var(--sand-400);
+  --color-text-subtle: var(--sand-700);
+  --color-text-highlight: var(--sand-100);
+  --color-text-inverse: var(--sand-950);
+  --color-text-inverse-muted: var(--sand-700);
+
+  /* Borders */
+  --color-border: var(--sand-700);
+  --color-border-strong: var(--sand-400);
+  --color-border-subtle: var(--sand-900);
+
+  /* Interactive */
+  --color-action: var(--sand-500);
+  --color-action-hover: var(--sand-400);
+  --color-action-text: var(--sand-0);
+  --color-accent: var(--coral-500);
+  --color-focus: var(--sand-100);
+
+  /* Category colours (skills legend) */
+  --color-category-web: var(--coral-500);
+  --color-category-proto: var(--sand-500);
+  --color-category-3d: var(--sky-500);
+  --color-category-office: var(--mint-500);
+
+  /* Layout */
+  --container-max: 1536px;
+  --container-narrow: 65ch;
+  --gutter: clamp(var(--space-4), 4vw, var(--space-12));
+  --section-gap: clamp(var(--space-20), 6rem + 4vw, var(--space-40));
+  --header-height: 5.5rem;
+
+  /* Component defaults */
+  --radius-control: var(--radius-sm);
+  --radius-card: var(--radius-lg);
+  --radius-pill: var(--radius-full);
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+  }
+}

@@ -1,0 +1,50 @@
+---
+/**
+ * Surface container.
+ * Variants: solid (flat surface) · glow (radial gradient, used for projects)
+ *           · inverse (cream panel)
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = {
+  as?: 'div' | 'article' | 'section' | 'li';
+  variant?: 'solid' | 'glow' | 'inverse';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  interactive?: boolean;
+  class?: string;
+} & Omit<HTMLAttributes<'div'>, 'class'>;
+
+const { as: Tag = 'div', variant = 'solid', padding = 'md', interactive = false, class: className, ...rest } = Astro.props;
+---
+
+<Tag class:list={['card', `card--${variant}`, `card--pad-${padding}`, { 'card--interactive': interactive }, className]} {...rest}>
+  <slot />
+</Tag>
+
+<style>
+  .card {
+    position: relative;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .card--glow {
+    background: var(--color-surface-glow);
+  }
+  .card--inverse {
+    background: var(--color-surface-inverse);
+    color: var(--color-text-inverse);
+  }
+  .card--pad-none { padding: 0; }
+  .card--pad-sm { padding: var(--space-3) var(--space-4); }
+  .card--pad-md { padding: var(--space-4) var(--space-6) var(--space-6); }
+  .card--pad-lg { padding: var(--space-8); }
+
+  .card--interactive {
+    transition: background var(--duration-base) var(--ease-standard);
+  }
+  .card--glow.card--interactive:hover,
+  .card--glow.card--interactive:focus-within {
+    background: var(--color-surface-glow-strong);
+  }
+</style>

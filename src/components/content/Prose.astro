@@ -1,0 +1,55 @@
+---
+/** Typographic container for long-form text (MDX bodies, legal pages). */
+interface Props { layout?: 'stack' | 'aside-headings'; class?: string }
+const { layout = 'stack', class: className } = Astro.props;
+---
+
+<div class:list={['prose', `prose--${layout}`, className]}><slot /></div>
+
+<style>
+  .prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    font-size: var(--text-lg);
+    line-height: var(--leading-normal);
+  }
+  .prose :global(h2) {
+    font-size: var(--text-3xl);
+    margin-top: var(--space-8);
+  }
+  .prose :global(h3) {
+    font-size: var(--text-xl);
+    margin-top: var(--space-4);
+  }
+  .prose :global(:is(ul, ol)) { padding-left: 1.25em; }
+  .prose :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--color-border);
+  }
+  .prose :global(a:hover) { text-decoration-color: currentColor; }
+  .prose :global(figure),
+  .prose :global(video) { margin-block: var(--space-6); }
+
+  /* Case-study layout: on wide screens, h2s sit in a narrow left column
+     next to the paragraph that follows (like the original pages). */
+  @media (min-width: 768px) {
+    .prose--aside-headings {
+      display: grid;
+      grid-template-columns: 11rem minmax(0, 1fr);
+      column-gap: var(--space-12);
+      row-gap: var(--space-4);
+    }
+    .prose--aside-headings > :global(*) { grid-column: 2; }
+    .prose--aside-headings > :global(h2) {
+      grid-column: 1;
+      margin-top: 0;
+      font-size: var(--text-xl);
+      text-align: right;
+      padding-top: 0.15em;
+    }
+    .prose--aside-headings > :global(h2:not(:first-child)) { margin-top: var(--space-8); }
+    .prose--aside-headings > :global(h2:not(:first-child) + *) { margin-top: var(--space-8); }
+  }
+</style>

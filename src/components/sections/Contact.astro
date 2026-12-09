@@ -1,0 +1,33 @@
+---
+import ContactCard from '../content/ContactCard.astro';
+import Icon from '../ui/Icon.astro';
+---
+
+<section class="contact" id="contact" aria-labelledby="contact-title">
+  <div class="container">
+    <h2 class="contact__title" id="contact-title">Kontakt <Icon name="send" size="0.6em" /></h2>
+    <ContactCard />
+  </div>
+</section>
+
+<style>
+  .contact {
+    position: relative;
+    z-index: var(--z-raised);
+    padding-top: var(--space-16);
+    background: linear-gradient(rgb(0 0 0 / 1), rgb(0 0 0 / 0));
+  }
+  .contact__title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-12);
+    color: var(--color-text-muted);
+    font-size: var(--text-5xl);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-none);
+    text-transform: uppercase;
+  }
+</style>

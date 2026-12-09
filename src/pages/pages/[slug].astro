@@ -1,0 +1,128 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/ui/Button.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Prose from '@/components/content/Prose.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects', (p) => !p.data.draft && !p.data.external);
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props { project: CollectionEntry<'projects'> }
+const { project } = Astro.props;
+const { title, pageTitle, teaser, date, cover, banner, tools, document } = project.data;
+const { Content } = await render(project);
+---
+
+<BaseLayout title={pageTitle ?? title} description={teaser} bare>
+  <a class="case__close" href={`/work.html#${project.id}`} aria-label="Zurück zu den Projekten">
+    <Icon name="x" size="1.25rem" />
+  </a>
+
+  <Image src={banner ?? cover} alt="" class="case__cover" widths={[640, 1280, 1920]} sizes="100vw" loading="eager" fetchpriority="high" />
+
+  <article class="case" data-reveal="drop">
+    <div class="case__inner container">
+      {date && <p class="case__date">Datum: {date}</p>}
+      <h1 class="case__title">{pageTitle ?? title}</h1>
+
+      {tools.length > 0 && (
+        <section class="case__tools" aria-label="Tools">
+          <h2 class="case__tools-heading">Tools</h2>
+          <ul role="list">{tools.map((t) => <li><Tag>{t}</Tag></li>)}</ul>
+        </section>
+      )}
+
+      <Prose layout="aside-headings" class="case__body">
+        <Content />
+      </Prose>
+
+      {document && (
+        <div class="case__cta">
+          <Button href={document.href} iconStart="arrow-right" size="lg" external>{document.label}</Button>
+        </div>
+      )}
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  import '@/scripts/reveal';
+</script>
+
+<style>
+  .case__close {
+    position: fixed;
+    top: var(--space-6);
+    right: var(--gutter);
+    z-index: var(--z-header);
+    display: grid;
+    place-items: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    border-radius: var(--radius-control);
+    background: var(--color-action);
+    transition: background var(--duration-base);
+  }
+  .case__close:hover { background: var(--color-action-hover); }
+  :global(.case__cover) {
+    width: 100%;
+    height: 20rem;
+    object-fit: cover;
+  }
+  .case {
+    position: relative;
+    background: radial-gradient(circle, rgb(93 93 83) 0%, rgb(16 16 14) 75%);
+    padding-bottom: var(--space-16);
+  }
+  .case__inner {
+    position: relative;
+    max-width: 62rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+  .case__date {
+    position: absolute;
+    top: var(--space-2);
+    left: 0;
+    font-weight: var(--font-weight-light);
+    color: var(--color-text-muted);
+  }
+  .case__title {
+    padding-top: var(--space-16);
+    padding-bottom: var(--space-4);
+    max-width: 30ch;
+    margin-inline: auto;
+    text-align: center;
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-wide);
+  }
+  .case__tools {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .case__tools-heading {
+    font-size: var(--text-xl);
+  }
+  .case__tools ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .case__cta {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--space-8);
+  }
+</style>

@@ -1,0 +1,39 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Card from '@/components/ui/Card.astro';
+import Prose from '@/components/content/Prose.astro';
+---
+
+<BaseLayout title="Impressum">
+  <div class="container container--narrow legal">
+    <Card padding="lg">
+      <h1 class="legal__title">Impressum</h1>
+      <Prose>
+      <div>
+      <h3>Dienstanbieter</h3>
+      <p>
+      Sebastian Nikol<br>
+      Insterburger Str 17<br>
+      76139 Karlsruhe<br>
+      Deutschland
+      </p>
+      </div>
+      <div>
+      <h3>Kontaktmöglichkeiten</h3>
+      <p>
+      E-Mail-Adresse: SebastianNikol@gmx.de<br>
+      Telefon: 0157 35373821
+      </p>
+      </div>
+      </Prose>
+    </Card>
+  </div>
+</BaseLayout>
+
+<style>
+  .legal { margin-top: var(--space-8); }
+  .legal__title { font-size: var(--text-4xl); margin-bottom: var(--space-6); }
+  .legal :global(.prose) { font-size: var(--text-base); }
+  .legal :global(.prose h2) { font-size: var(--text-xl); margin-top: var(--space-6); }
+  .legal :global(.prose h3) { font-size: var(--text-lg); margin-top: var(--space-2); }
+</style>
