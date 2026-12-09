@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import BustScene from './BustScene';
 import {
-  DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
+  applyPageColors, DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
   type DitherSettings,
 } from './dither/settings';
 
@@ -12,6 +12,8 @@ import {
 export default function BustLab({ lab = false }: { lab?: boolean }) {
   const [settings, setSettings] = useState<DitherSettings>(() => (lab ? load() : PRESETS[DEFAULT_PRESET]!.settings));
   const [replay, setReplay] = useState(0);
+
+  useEffect(() => applyPageColors(settings), [settings.pageBg, settings.pageText, settings.pageTextMuted]);
 
   useEffect(() => {
     if (!lab) return;
@@ -54,8 +56,9 @@ function Panel({ settings: s, onChange, onReplay }: {
     colors[i] = value;
     onChange({ ...s, colors });
   };
+  // Presets change the bust, not the page colours you picked.
   const applyPreset = (key: string) => {
-    onChange({ ...PRESETS[key]!.settings });
+    onChange({ ...PRESETS[key]!.settings, pageBg: s.pageBg, pageText: s.pageText, pageTextMuted: s.pageTextMuted });
     onReplay();
   };
   const copy = async () => {
@@ -65,7 +68,8 @@ function Panel({ settings: s, onChange, onReplay }: {
       setTimeout(() => setCopied(false), 1500);
     } catch {}
   };
-  const activePreset = Object.entries(PRESETS).find(([, p]) => JSON.stringify(p.settings) === JSON.stringify(s))?.[0];
+  const bustOnly = (x: DitherSettings) => JSON.stringify({ ...x, pageBg: '', pageText: '', pageTextMuted: '' });
+  const activePreset = Object.entries(PRESETS).find(([, p]) => bustOnly(p.settings) === bustOnly(s))?.[0];
   const colorNames = colorLabels(s.mode);
 
   return (
@@ -142,6 +146,12 @@ function Panel({ settings: s, onChange, onReplay }: {
             {colorNames.map((name, i) => (
               <ColorRow key={name} label={name} value={s.colors[i]!} onChange={(v) => setColor(i, v)} />
             ))}
+          </Section>
+
+          <Section title="Page">
+            <PageColorRow label="Background" cssVar="--color-bg" value={s.pageBg} onChange={(v) => set('pageBg', v)} />
+            <PageColorRow label="Text" cssVar="--color-text" value={s.pageText} onChange={(v) => set('pageText', v)} />
+            <PageColorRow label="Muted text" cssVar="--color-text-muted" value={s.pageTextMuted} onChange={(v) => set('pageTextMuted', v)} />
           </Section>
 
           <Section title="Ornament">
@@ -229,7 +239,13 @@ function Select<T extends string>({ value, options, labels, onChange }: {
 function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const isToken = value.startsWith('--');
   const [hex, setHex] = useState(() => toHex(resolveColor(value)));
-  useEffect(() => setHex(toHex(resolveColor(value))), [value]);
+  useEffect(() => {
+    const update = () => setHex(toHex(resolveColor(value)));
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme', 'style'] });
+    return () => observer.disconnect();
+  }, [value]);
   return (
     <label className="lab__row">
       <span>{label}</span>
@@ -238,6 +254,38 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
         <option value="custom">custom</option>
       </select>
       <input type="color" className="lab__swatch" value={hex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} custom colour`} />
+    </label>
+  );
+}
+
+/** Theme value by default; a custom colour once picked. "Theme" clears it. */
+function PageColorRow({ label, cssVar, value, onChange }: {
+  label: string; cssVar: string; value: string; onChange: (v: string) => void;
+}) {
+  // What the theme alone would give, read with the override briefly removed.
+  const themeValue = () => {
+    const root = document.documentElement;
+    const saved = root.style.getPropertyValue(cssVar);
+    root.style.removeProperty(cssVar);
+    const v = toHex(getComputedStyle(root).getPropertyValue(cssVar).trim());
+    if (saved) root.style.setProperty(cssVar, saved);
+    return v;
+  };
+  const [themeHex, setThemeHex] = useState(themeValue);
+  useEffect(() => {
+    const update = () => setThemeHex(themeValue());
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <label className="lab__row">
+      <span>{label}</span>
+      <select className="lab__input" value={value ? 'custom' : 'theme'} onChange={(e) => onChange(e.target.value === 'theme' ? '' : themeHex)}>
+        <option value="theme">theme</option>
+        <option value="custom">custom</option>
+      </select>
+      <input type="color" className="lab__swatch" value={value || themeHex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} colour`} />
     </label>
   );
 }
@@ -253,45 +301,47 @@ function toHex(color: string): string {
 
 const css = `
 .lab {
+  --lab-bg: #1b1c20; --lab-raised: #26282d; --lab-field: #121316; --lab-border: #34363d; --lab-border-strong: #4a4d56;
+  --lab-text: #ececef; --lab-muted: #9b9ea8; --lab-accent: #4e9aff; --lab-on-accent: #0b0c0e;
   position: fixed; top: var(--space-4); right: var(--space-4); z-index: calc(var(--z-header) + 2);
   width: min(20rem, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100svh - 2 * var(--space-4)); display: flex; flex-direction: column;
-  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  border: 1px solid var(--lab-border); border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--lab-bg) 92%, transparent);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  color: var(--color-text); font: 13px/1.4 var(--font-sans); box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+  color: var(--lab-text); font: 13px/1.4 var(--font-sans); box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
 }
 .lab:not([data-open]) { width: auto; }
 .lab__toggle {
   padding: var(--space-2) var(--space-3); text-align: left; font-weight: 600; font-size: 13px;
   border-bottom: 1px solid transparent;
 }
-.lab[data-open] .lab__toggle { border-bottom-color: var(--color-border); }
+.lab[data-open] .lab__toggle { border-bottom-color: var(--lab-border); }
 .lab__body { overflow-y: auto; padding: var(--space-2) var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
 .lab__section { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .lab__section legend {
-  padding: 0 0 var(--space-1); font-size: 11px; font-weight: 600; color: var(--color-text-muted);
+  padding: 0 0 var(--space-1); font-size: 11px; font-weight: 600; color: var(--lab-muted);
 }
 .lab__presets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
 .lab__preset, .lab__button {
-  padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);
-  background: var(--color-surface-raised); color: var(--color-text); font-size: 12px; text-align: center;
+  padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--lab-border);
+  background: var(--lab-raised); color: var(--lab-text); font-size: 12px; text-align: center;
 }
-.lab__preset:hover, .lab__button:hover { border-color: var(--color-border-strong); }
+.lab__preset:hover, .lab__button:hover { border-color: var(--lab-border-strong); }
 .lab__preset[aria-pressed='true'], .lab__button--primary {
-  background: var(--color-action); border-color: var(--color-action); color: var(--color-action-text);
+  background: var(--lab-accent); border-color: var(--lab-accent); color: var(--lab-on-accent);
 }
 .lab__row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-.lab__row > span { color: var(--color-text-muted); }
-.lab__row output { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.lab__row input[type='range'] { width: 100%; accent-color: var(--color-action); }
+.lab__row > span { color: var(--lab-muted); }
+.lab__row output { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--lab-muted); }
+.lab__row input[type='range'] { width: 100%; accent-color: var(--lab-accent); }
 .lab__row > .lab__input:only-of-type:last-child { grid-column: 2 / -1; }
 .lab__input {
-  width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);
-  background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 12px;
+  width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--lab-border);
+  background: var(--lab-field); color: var(--lab-text); font: inherit; font-size: 12px;
 }
-.lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: none; }
-.lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
-.lab__check input { accent-color: var(--color-action); }
-.lab__footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+.lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--lab-border); border-radius: var(--radius-sm); background: none; }
+.lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--lab-muted); }
+.lab__check input { accent-color: var(--lab-accent); }
+.lab__footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--lab-border); }
 `;

@@ -46,6 +46,10 @@ export interface DitherSettings {
   /** 0 = ornament fills the screen, 1 = only a small area around the bust. */
   ornamentFade: number;
   /** Light direction around the bust in degrees (0 = from the right). */
+  /** Page colour overrides (hex). Empty = follow the theme. */
+  pageBg: string;
+  pageText: string;
+  pageTextMuted: string;
   lightAngle: number;
   ambient: number;
   intro: Intro;
@@ -74,6 +78,9 @@ const base: DitherSettings = {
   ornamentScale: 12,
   ornamentOpacity: 0.85,
   ornamentFade: 0.55,
+  pageBg: '',
+  pageText: '',
+  pageTextMuted: '',
   lightAngle: 20,
   ambient: 0.12,
   intro: 'converge',
@@ -135,6 +142,22 @@ export const THEME_COLORS = [
   '--color-border-strong',
   '--color-text-highlight',
 ] as const;
+
+/** Page colour overrides, written as inline custom properties on <html>. */
+export const PAGE_COLOR_VARS = {
+  pageBg: '--color-bg',
+  pageText: '--color-text',
+  pageTextMuted: '--color-text-muted',
+} as const;
+
+export function applyPageColors(s: Pick<DitherSettings, keyof typeof PAGE_COLOR_VARS>) {
+  const root = document.documentElement;
+  for (const [key, cssVar] of Object.entries(PAGE_COLOR_VARS)) {
+    const value = s[key as keyof typeof PAGE_COLOR_VARS];
+    if (value) root.style.setProperty(cssVar, value);
+    else root.style.removeProperty(cssVar);
+  }
+}
 
 export function resolveColor(value: string): string {
   if (!value.startsWith('--')) return value;

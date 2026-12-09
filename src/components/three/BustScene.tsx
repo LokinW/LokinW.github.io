@@ -162,7 +162,7 @@ function StylePass({ settings, ready, replay }: { settings: DitherSettings; read
     };
     update();
     const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme', 'style'] });
     const mq = matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', update);
     return () => { observer.disconnect(); mq.removeEventListener('change', update); };
