@@ -1,0 +1,63 @@
+---
+import { skills, skillCategories } from '@/data/skills';
+---
+
+<div class="skills">
+  {skills.map((column) => (
+    <ul class="skills__column">
+      {column.map((s) => (
+        <li class="skills__item" data-category={s.category} data-category-label={skillCategories[s.category]}>
+          {s.label}
+          <span class="visually-hidden"> ({skillCategories[s.category]})</span>
+        </li>
+      ))}
+    </ul>
+  ))}
+</div>
+
+<style>
+  .skills {
+    display: flex;
+    justify-content: space-evenly;
+    width: 100%;
+    max-width: 60ch;
+  }
+  .skills__column {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    list-style: none;
+    padding: 0 0 0 1em;
+  }
+  .skills__item {
+    position: relative;
+    font-size: var(--text-xl);
+    white-space: nowrap;
+    cursor: default;
+    transition: color var(--duration-base);
+  }
+  .skills__item::before { content: '– '; }
+  .skills__item[data-category='web'] { --category: var(--color-category-web); }
+  .skills__item[data-category='proto'] { --category: var(--color-category-proto); }
+  .skills__item[data-category='3d'] { --category: var(--color-category-3d); }
+  .skills__item[data-category='office'] { --category: var(--color-category-office); }
+
+  @media (min-width: 768px) {
+    .skills { max-width: 90ch; }
+    .skills__item:hover { color: var(--category); }
+    /* Category label slides in on hover */
+    .skills__item::after {
+      content: attr(data-category-label);
+      position: absolute;
+      left: calc(100% + var(--space-4));
+      top: 0;
+      padding-left: var(--space-4);
+      border-left: 1px solid var(--category);
+      color: var(--category);
+      font-size: var(--text-base);
+      opacity: 0;
+      transition: opacity var(--duration-base);
+    }
+    .skills__item:hover::after { opacity: 1; }
+  }
+</style>

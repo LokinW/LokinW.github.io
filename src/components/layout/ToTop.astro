@@ -1,0 +1,54 @@
+---
+import Icon from '../ui/Icon.astro';
+---
+
+<a href="#top" class="to-top" aria-label="Zum Seitenanfang" data-tooltip="Zum Seitenanfang">
+  <Icon name="chevron-up" size="2rem" />
+</a>
+
+<script>
+  const el = document.querySelector<HTMLElement>('.to-top')!;
+  const onScroll = () => el.toggleAttribute('data-visible', window.scrollY > 1000);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: var(--gutter);
+    bottom: var(--space-4);
+    z-index: var(--z-overlay);
+    display: grid;
+    place-items: center;
+    width: var(--space-12);
+    height: var(--space-12);
+    border-radius: var(--radius-control);
+    background: var(--color-action);
+    color: var(--color-text);
+    opacity: 0;
+    transform: translateY(5rem);
+    pointer-events: none;
+    transition: opacity var(--duration-base), transform var(--duration-base) var(--ease-out), background var(--duration-base);
+  }
+  .to-top[data-visible] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .to-top:hover { background: var(--color-action-hover); }
+  .to-top::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-2));
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-light);
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition: opacity var(--duration-base) 300ms, transform var(--duration-base) 300ms;
+    pointer-events: none;
+  }
+  .to-top:hover::before { opacity: 1; transform: none; }
+</style>

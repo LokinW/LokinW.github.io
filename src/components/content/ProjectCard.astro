@@ -1,0 +1,92 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import Card from '../ui/Card.astro';
+import Button from '../ui/Button.astro';
+
+interface Props { project: CollectionEntry<'projects'> }
+const { project } = Astro.props;
+const { title, teaser, cover, coverAlt, external } = project.data;
+const href = external?.href ?? `/pages/${project.id}.html`;
+const cta = external?.label ?? 'Zum Projekt';
+---
+
+<Card as="article" variant="glow" padding="none" interactive class="project-card" id={project.id}>
+  <div class="project-card__media">
+    <Image src={cover} alt={coverAlt} widths={[320, 560, 900, 1120]} sizes="(min-width: 1024px) 28rem, (min-width: 768px) 35rem, 20rem" loading="lazy" />
+  </div>
+  <div class="project-card__body">
+    <h2 class="project-card__title">{title}</h2>
+    <p class="project-card__teaser">{teaser}</p>
+    <Button href={href} external={!!external} class="project-card__cta">{cta}</Button>
+  </div>
+</Card>
+
+<style>
+  .project-card {
+    width: min(100%, 20rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    text-align: left;
+  }
+  .project-card__media {
+    aspect-ratio: 35 / 21.634;
+    overflow: hidden;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .project-card__media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    filter: opacity(0.5) saturate(0);
+    transition: transform var(--duration-slow) var(--ease-out), filter var(--duration-slow);
+  }
+  .project-card:hover .project-card__media :global(img),
+  .project-card:focus-within .project-card__media :global(img) {
+    transform: scale(1.1);
+    filter: none;
+  }
+  .project-card__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-6);
+    flex: 1;
+  }
+  .project-card__title {
+    text-align: center;
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text);
+  }
+  .project-card__teaser {
+    align-self: stretch;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Whole card is clickable via the CTA's stretched hit area. */
+  .project-card :global(.project-card__cta) { margin-top: auto; }
+  .project-card :global(.project-card__cta)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  @media (min-width: 768px) {
+    .project-card { width: 35rem; }
+    .project-card__body { padding: var(--space-6) var(--space-6) var(--space-8); }
+    .project-card__teaser { font-size: var(--text-base); }
+  }
+  @media (min-width: 1024px) {
+    .project-card { width: 28rem; }
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+interface Props { tone?: 'strong' | 'subtle'; class?: string }
+const { tone = 'strong', class: className } = Astro.props;
+---
+
+<hr class:list={['divider', `divider--${tone}`, className]} />
+
+<style>
+  .divider {
+    border: 0;
+    height: 1px;
+    width: 100%;
+    background: var(--color-text);
+  }
+  .divider--subtle { background: var(--color-border); }
+</style>

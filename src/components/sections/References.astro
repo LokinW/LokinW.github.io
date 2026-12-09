@@ -1,0 +1,33 @@
+---
+import { references } from '@/data/references';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Testimonial from '../content/Testimonial.astro';
+import Divider from '../ui/Divider.astro';
+---
+
+<section class="references" aria-labelledby="references-title">
+  <div class="references__inner container">
+    <SectionHeading eyebrow="Referenzen" title="Was meine bisherigen Vorgesetzten über mich sagen." id="references-title" size="xl" />
+    <div class="references__list">
+      {references.map((r, i) => (
+        <>
+          {i > 0 && <Divider />}
+          <Testimonial reference={r} />
+        </>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .references {
+    position: relative;
+    z-index: var(--z-raised);
+    background: var(--color-bg);
+    padding-top: clamp(var(--space-24), 14vw, 14rem);
+    padding-bottom: var(--space-40);
+  }
+  .references__list {
+    margin-top: var(--space-8);
+  }
+</style>

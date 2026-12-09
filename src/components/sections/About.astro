@@ -1,0 +1,76 @@
+---
+import SkillList from '../content/SkillList.astro';
+---
+
+<section class="about" aria-labelledby="about-title">
+  <div class="about__panel">
+    <div class="about__content container container--narrow">
+      <h2 class="about__title" id="about-title">Über mich</h2>
+      <div class="about__text">
+        <p>
+          Aufgewachsen in einer Familie von Kunstmalern, entwickelte ich früh eine Sensibilisierung für Kreativität und
+          einen scharfen Blick für Details: Eigenschaften, die ich heute täglich bei meiner Arbeit einsetze.
+        </p>
+        <p>
+          Mein Master-Studium der Human Computer Interaction bildet die theoretische Grundlage für mein Schaffen. Es
+          ermöglicht mir, gerade in Zeiten des rasanten technologischen Fortschritts, intelligente, effektive und
+          ästhetisch ansprechende Benutzeroberflächen zu gestalten.
+        </p>
+      </div>
+      <h3 class="about__subtitle">IT Kenntnisse</h3>
+      <SkillList />
+    </div>
+  </div>
+</section>
+
+<style>
+  .about {
+    position: relative;
+    z-index: var(--z-raised);
+    padding-top: var(--space-20);
+    color: var(--color-text-inverse-muted);
+  }
+  /* Scan-line fade into and out of the cream panel (original effect). */
+  .about::before,
+  .about::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+  .about::before {
+    top: 0;
+    box-shadow: 0 4.5rem 0 rgb(255 255 227 / 1), 0 4rem 1px rgb(255 255 227 / 0.75), 0 2rem 2px rgb(255 255 227 / 0.5), 0 -2rem 3px rgb(255 255 227 / 0.25);
+  }
+  .about::after {
+    bottom: 0;
+    box-shadow: 0 0.5rem 0 rgb(255 255 227 / 1), 0 1rem 1px rgb(255 255 227 / 0.75), 0 3rem 2px rgb(255 255 227 / 0.5), 0 7rem 3px rgb(255 255 227 / 0.25);
+  }
+  .about__panel {
+    background: var(--color-surface-inverse);
+    padding-block: clamp(var(--space-12), 8vw, var(--space-20));
+  }
+  .about__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(var(--space-4), 3vw, var(--space-10));
+  }
+  .about__title {
+    font-size: var(--text-4xl);
+  }
+  .about__subtitle {
+    font-size: var(--text-3xl);
+    padding-top: var(--space-4);
+  }
+  .about__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 50ch;
+    color: var(--color-text-inverse);
+    font-size: var(--text-xl);
+  }
+  .about :global(.skills) { color: var(--color-text-inverse); }
+</style>

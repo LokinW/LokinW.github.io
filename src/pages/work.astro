@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import ProjectCard from '@/components/content/ProjectCard.astro';
+
+const projects = (await getCollection('projects', (p) => !p.data.draft)).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout title="Projekte">
+  <div class="work container">
+    <SectionHeading title="Projekte" level={1} size="lg">
+      <p class="work__subtitle" data-reveal="down">Erkunde meine Arbeit.</p>
+    </SectionHeading>
+    <ul class="work__grid" role="list">
+      {projects.map((project) => (
+        <li data-reveal><ProjectCard project={project} /></li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
+
+<script>
+  import '@/scripts/reveal';
+</script>
+
+<style>
+  .work { margin-top: var(--space-4); }
+  .work__subtitle { font-size: var(--text-lg); }
+  .work__grid {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-8);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(var(--space-8), 4vw, var(--space-16));
+  }
+  .work__grid > li { display: flex; }
+</style>

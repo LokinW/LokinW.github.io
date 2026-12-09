@@ -1,0 +1,37 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+  /** Show in colour instead of the default greyscale treatment. */
+  color?: boolean;
+}
+const { src, alt, caption, color = false } = Astro.props;
+---
+
+<figure class:list={['figure', { 'figure--color': color }]}>
+  <Image src={src} alt={alt} widths={[480, 800, 1200]} sizes="(min-width: 768px) 40rem, 100vw" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .figure {
+    width: min(100%, 28rem);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+  .figure :global(img) {
+    border-radius: var(--radius-card);
+    filter: saturate(0);
+    transition: filter var(--duration-slow);
+  }
+  .figure:hover :global(img),
+  .figure--color :global(img) { filter: none; }
+</style>

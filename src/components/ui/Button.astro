@@ -1,0 +1,117 @@
+---
+/**
+ * Button / link-button.
+ * Renders <a> when `href` is set, otherwise <button>.
+ *
+ * Variants: primary (solid) · secondary (outline) · ghost (text only)
+ * Sizes:    sm · md · lg
+ */
+import type { HTMLAttributes } from 'astro/types';
+import Icon, { type IconName } from './Icon.astro';
+
+type Props = {
+  variant?: 'primary' | 'secondary' | 'ghost';
+  size?: 'sm' | 'md' | 'lg';
+  href?: string;
+  external?: boolean;
+  iconStart?: IconName;
+  iconEnd?: IconName;
+  class?: string;
+} & Omit<HTMLAttributes<'a'>, 'class' | 'type'> & { type?: 'button' | 'submit' | 'reset' };
+
+const {
+  variant = 'primary',
+  size = 'md',
+  href,
+  external = false,
+  iconStart,
+  iconEnd,
+  class: className,
+  type = 'button',
+  ...rest
+} = Astro.props;
+
+const classes = ['button', `button--${variant}`, `button--${size}`, className];
+const target = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+---
+
+{href ? (
+  <a class:list={classes} href={href} {...target} {...rest}>
+    {iconStart && <Icon name={iconStart} />}
+    <slot />
+    {iconEnd && <Icon name={iconEnd} />}
+    {external && <span class="visually-hidden"> (öffnet in neuem Tab)</span>}
+  </a>
+) : (
+  <button class:list={classes} type={type} {...(rest as HTMLAttributes<'button'>)}>
+    {iconStart && <Icon name={iconStart} />}
+    <slot />
+    {iconEnd && <Icon name={iconEnd} />}
+  </button>
+)}
+
+<style>
+  .button {
+    --button-bg: var(--color-action);
+    --button-bg-hover: var(--color-action-hover);
+    --button-fg: var(--color-action-text);
+    --button-border: transparent;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    padding: 0.5em 1em;
+    border: 1px solid var(--button-border);
+    border-radius: var(--radius-control);
+    background: var(--button-bg);
+    color: var(--button-fg);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    white-space: nowrap;
+    user-select: none;
+    transition:
+      transform var(--duration-base) var(--ease-standard),
+      box-shadow var(--duration-base) var(--ease-standard),
+      background-color var(--duration-base) var(--ease-standard),
+      color var(--duration-base) var(--ease-standard);
+  }
+
+  .button--sm { font-size: var(--text-sm); }
+  .button--md { font-size: var(--text-base); }
+  .button--lg { font-size: var(--text-lg); }
+
+  /* The signature "stacked" hover shadow from the original site. */
+  .button--primary:hover {
+    background: var(--button-bg-hover);
+    transform: translateY(-2px);
+    box-shadow:
+      0 5px 0 1.5px var(--color-bg),
+      0 5px 0 3px var(--sand-700),
+      0 5px 0 4.5px var(--color-bg),
+      0 5px 0 6px var(--sand-400);
+  }
+
+  .button--secondary {
+    --button-bg: transparent;
+    --button-fg: var(--color-text);
+    --button-border: var(--color-border-strong);
+  }
+  .button--secondary:hover {
+    --button-bg: var(--color-surface-raised);
+  }
+
+  .button--ghost {
+    --button-bg: transparent;
+    --button-fg: var(--color-text-muted);
+    padding-inline: 0.25em;
+  }
+  .button--ghost:hover {
+    --button-fg: var(--color-text);
+  }
+
+  .button:active {
+    transform: translateY(0);
+  }
+</style>

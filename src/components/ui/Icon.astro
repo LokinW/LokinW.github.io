@@ -1,0 +1,39 @@
+---
+/**
+ * Inline SVG icon (Lucide, ISC licence). Icons are inlined at build time,
+ * so there is no icon font or runtime script.
+ * Icons are registered in ./icons.ts.
+ */
+import { icons, type IconName } from './icons';
+export type { IconName };
+
+
+interface Props {
+  name: IconName;
+  size?: string;
+  /** Accessible label. Omit for decorative icons (the default). */
+  label?: string;
+  class?: string;
+}
+
+const { name, size = '1em', label, class: className } = Astro.props;
+// Only touch attributes on the root <svg>; inner shapes (rect, circle) have
+// their own width/height that must survive.
+const svg = icons[name]
+  .replace(/<!--.*?-->/s, '')
+  .replace(/<svg[^>]*>/, (tag) =>
+    tag
+      .replace(/\s(width|height|class)="[^"]*"/g, '')
+      .replace('<svg', `<svg width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"'}`),
+  );
+---
+
+<span class:list={['icon', className]} set:html={svg} />
+
+<style>
+  .icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+  }
+</style>

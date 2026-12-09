@@ -1,0 +1,74 @@
+---
+import BustScene from '../three/BustScene';
+import Button from '../ui/Button.astro';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <BustScene client:only="react" />
+  <div class="hero__content container">
+    <h1 class="hero__title" id="hero-title" data-intro>Ich bin Sebastian.</h1>
+    <p class="hero__description" data-intro>
+      UX/UI-Designer mit einschlägiger Arbeitserfahrung in der Erstellung von Mobile-, Desktop und Web-Anwendungen.
+    </p>
+    <div data-intro><Button href="#contact" size="lg">Schreib' mir</Button></div>
+  </div>
+</section>
+
+<script>
+  // First visit only: header, then the hero copy. (The bust fades in via CSS once loaded.)
+  import { gsap } from 'gsap';
+  let seen = false;
+  try { seen = localStorage.getItem('introSeen') === '1'; localStorage.setItem('introSeen', '1'); } catch {}
+  if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    gsap.from('.site-header__nav', { y: -50, opacity: 0, duration: 1, delay: 1 });
+    gsap.from('[data-intro]', { y: 50, opacity: 0, duration: 1, stagger: 0.25, delay: 2.5 });
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: calc(100svh - var(--header-height));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: clamp(var(--space-8), 10svh, var(--space-24));
+    margin-top: calc(-1 * var(--header-height));
+    padding-top: var(--header-height);
+    background: linear-gradient(transparent 60%, rgb(0 0 0 / 0.8));
+  }
+  /* The canvas is fixed behind the whole page; later sections cover it. */
+  .hero :global(.bust-scene) {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-base);
+    opacity: 0;
+    transition: opacity var(--duration-slower) var(--ease-out);
+    pointer-events: none;
+  }
+  .hero :global(.bust-scene[data-ready]) { opacity: 1; }
+  .hero__content {
+    position: relative;
+    z-index: var(--z-raised);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(var(--space-4), 2vw, var(--space-8));
+    text-align: center;
+    margin-top: 58svh;
+  }
+  .hero__title {
+    color: var(--color-text-muted);
+    font-size: var(--text-display);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: var(--tracking-tighter);
+    line-height: var(--leading-none);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .hero__description {
+    max-width: 45ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+  }
+</style>

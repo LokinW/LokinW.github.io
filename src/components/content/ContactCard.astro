@@ -1,0 +1,65 @@
+---
+import { site } from '@/data/site';
+import CopyField from '../ui/CopyField.astro';
+import Icon from '../ui/Icon.astro';
+---
+
+<div class="contact-card">
+  <p class="contact-card__name">{site.name}</p>
+  <p class="contact-card__title">{site.degree}</p>
+  <CopyField value={site.email} icon="mail" label="E-Mail-Adresse" copiedMessage="Email wurde kopiert" />
+  <CopyField value={site.website} icon="globe" label="Webadresse" copiedMessage="Link wurde kopiert" />
+  <a class="contact-card__link" href={site.linkedin.href} target="_blank" rel="noopener noreferrer">
+    <Icon name="linkedin" class="contact-card__link-icon" />
+    <span>{site.linkedin.label}</span>
+    <Icon name="external-link" />
+    <span class="visually-hidden">(öffnet in neuem Tab)</span>
+  </a>
+</div>
+
+<style>
+  .contact-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: min(100%, 33rem);
+    margin-inline: auto;
+    padding: var(--space-10) clamp(var(--space-4), 6vw, var(--space-12));
+    border-radius: var(--radius-2xl);
+    background: linear-gradient(rgb(169 169 151 / 0.8), rgb(93 93 83 / 0.8));
+  }
+  .contact-card__name {
+    text-align: center;
+    font-size: var(--text-5xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-tight);
+  }
+  .contact-card__title {
+    text-align: center;
+    color: var(--color-text-inverse);
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-4);
+  }
+  .contact-card__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--space-12);
+    padding-inline: var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-action);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-light);
+    box-shadow: 0.5px 1px 0.5px 0 rgb(11 12 15 / 0.4);
+    transition: background var(--duration-base);
+  }
+  .contact-card__link:hover { background: var(--color-action-hover); }
+  .contact-card__link > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
+  :global(.contact-card__link-icon) { color: var(--color-text-muted); }
+
+  @media (max-width: 474px) {
+    .contact-card__title { display: none; }
+    .contact-card__link { font-size: var(--text-sm); }
+    :global(.contact-card__link-icon) { display: none; }
+  }
+</style>

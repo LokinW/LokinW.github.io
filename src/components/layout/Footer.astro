@@ -1,0 +1,37 @@
+---
+import { site } from '@/data/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer container">
+  <p class="site-footer__title">~ &copy; {year} {site.name} ~</p>
+  <nav class="site-footer__links" aria-label="Rechtliches">
+    <a href="/impressum.html">Impressum</a>
+    <a href="/datenschutz.html">Datenschutzerklärung</a>
+  </nav>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative;
+    z-index: var(--z-raised);
+    margin-top: var(--section-gap);
+    padding-block: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+  }
+  .site-footer__title {
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-widest);
+  }
+  .site-footer__links {
+    display: flex;
+    gap: var(--space-8);
+    font-size: var(--text-sm);
+  }
+  .site-footer__links a:hover { color: var(--color-text-muted); }
+</style>
