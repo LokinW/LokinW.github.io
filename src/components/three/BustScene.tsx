@@ -6,7 +6,8 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 // Overridable for preview builds that host the model elsewhere.
 const MODEL_URL = import.meta.env.PUBLIC_MODEL_URL || '/models/bust.glb';
-const DRACO_PATH = '/draco/';
+// Overridable for preview builds served from a sub-path.
+const DRACO_PATH = import.meta.env.PUBLIC_DRACO_PATH || '/draco/';
 /** Seconds per full turn (matches the old OrbitControls autoRotateSpeed 1.25). */
 const SECONDS_PER_TURN = 48;
 /** Model height in scene units. */
