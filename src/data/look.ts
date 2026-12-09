@@ -14,7 +14,7 @@ export interface SiteLook {
 }
 
 export const SITE_LOOK: SiteLook = {
-  // Assumed: the blues were tuned on the dark variant. Confirm from the lab sync.
+  // Confirmed from the lab sync, 9 Dec 2026.
   palette: 'variant-dark',
   // Tuned in the lab, 9 Dec 2026: ASCII on deep blue.
   bust: {
