@@ -5,8 +5,21 @@ import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
 import ToTop from '@/components/layout/ToTop.astro';
 import ThemeSwitcher from '@/components/layout/ThemeSwitcher.astro';
+import Grain from '@/components/layout/Grain.astro';
 
 const showThemeSwitcher = import.meta.env.PUBLIC_THEME_SWITCHER === 'true';
+
+// The chosen look's palette and page colours (see src/data/look.ts).
+import { SITE_LOOK } from '@/data/look';
+import { PAGE_COLOR_VARS } from '@/components/three/dither/settings';
+const palette = SITE_LOOK.palette;
+const htmlPalette = palette === 'original' ? undefined : 'variant';
+const htmlTheme = palette === 'variant-light' ? 'light' : palette === 'variant-dark' ? 'dark' : undefined;
+const pageColors = Object.entries(PAGE_COLOR_VARS)
+  .map(([key, cssVar]) => [cssVar, SITE_LOOK.bust[key as keyof typeof PAGE_COLOR_VARS]] as const)
+  .filter(([, v]) => v)
+  .map(([k, v]) => `${k}: ${v}`)
+  .join('; ');
 
 interface Props {
   title?: string;
@@ -22,7 +35,7 @@ const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), sit
 ---
 
 <!doctype html>
-<html lang={site.locale}>
+<html lang={site.locale} data-palette={htmlPalette} data-theme={htmlTheme} data-default-palette={palette} style={pageColors || undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,10 +62,12 @@ const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), sit
       <script is:inline>
         // Apply the saved preview palette before first paint (no flash).
         try {
-          var v = localStorage.getItem('palette-preview') || 'variant-light';
+          var v = localStorage.getItem('palette-preview') || document.documentElement.dataset.defaultPalette || 'original';
+          var d = document.documentElement.dataset;
+          delete d.palette; delete d.theme;
           if (v !== 'original') {
-            document.documentElement.dataset.palette = 'variant';
-            if (v !== 'variant-auto') document.documentElement.dataset.theme = v === 'variant-dark' ? 'dark' : 'light';
+            d.palette = 'variant';
+            if (v !== 'variant-auto') d.theme = v === 'variant-dark' ? 'dark' : 'light';
           }
         } catch (e) {}
       </script>
@@ -67,6 +82,7 @@ const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/'), sit
     </main>
     <Footer />
     <ToTop />
+    <Grain />
     {showThemeSwitcher && <ThemeSwitcher />}
   </body>
 </html>

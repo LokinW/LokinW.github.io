@@ -187,8 +187,10 @@ export const fragmentShader = /* glsl */ `
       col = mix(uColB, uColA, splitMix(lum));
     } else if (uMode < 1.5) {
       // 1-bit ordered dither at cell resolution.
+      // Matrix values start at 0, so empty cells (lum 0) must be excluded
+      // explicitly or one cell in N lights up everywhere.
       float t = matrixValue(cellId) + uThreshold;
-      alpha = step(t, lum) * inGap;
+      alpha = step(t, lum) * step(0.002, lum) * inGap;
       col = uColA;
     } else if (uMode < 2.5) {
       // ASCII: pick a glyph from the ramp.

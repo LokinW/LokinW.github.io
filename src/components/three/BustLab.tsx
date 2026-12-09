@@ -4,14 +4,28 @@ import {
   applyPageColors, DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
   type DitherSettings,
 } from './dither/settings';
+import { BLENDS, GRAIN_PRESETS, GRAIN_STORAGE_KEY, GRAIN_TYPES, type GrainSettings } from '../grain/grain';
+import { SITE_LOOK } from '@/data/look';
+
+declare global {
+  interface Window { claude?: { use: (name: string) => Promise<any> } }
+}
 
 /**
  * The bust plus, when `lab` is on, a panel to switch styles and fine-tune
  * them. Without `lab` it renders the default preset and nothing else.
  */
 export default function BustLab({ lab = false }: { lab?: boolean }) {
-  const [settings, setSettings] = useState<DitherSettings>(() => (lab ? load() : PRESETS[DEFAULT_PRESET]!.settings));
+  const [settings, setSettings] = useState<DitherSettings>(() => (lab ? load() : SITE_LOOK.bust));
+  const [grain, setGrain] = useState<GrainSettings>(() => (lab ? loadGrain() : SITE_LOOK.grain));
   const [replay, setReplay] = useState(0);
+  const sync = useLabSync(lab, settings, grain);
+
+  useEffect(() => {
+    if (!lab) return;
+    try { localStorage.setItem(GRAIN_STORAGE_KEY, JSON.stringify(grain)); } catch {}
+    dispatchEvent(new CustomEvent('look:grain', { detail: grain }));
+  }, [lab, grain]);
 
   useEffect(() => applyPageColors(settings), [settings.pageBg, settings.pageText, settings.pageTextMuted]);
 
@@ -23,13 +37,67 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
   return (
     <>
       <BustScene settings={settings} replay={replay} />
-      {lab && <Panel settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)} />}
+      {lab && (
+        <Panel
+          settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)}
+          grain={grain} onGrainChange={setGrain} sync={sync}
+        />
+      )}
     </>
   );
 }
 
+function loadGrain(): GrainSettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GRAIN_STORAGE_KEY) ?? 'null');
+    return saved ? { ...SITE_LOOK.grain, ...saved } : SITE_LOOK.grain;
+  } catch {
+    return SITE_LOOK.grain;
+  }
+}
+
+type SyncState = 'off' | 'saving' | 'synced' | 'error';
+
+/**
+ * Saves the current look to the preview's database (when it runs as a
+ * Claude artifact), so Claude can read it back and bake it into the site.
+ */
+function useLabSync(lab: boolean, settings: DitherSettings, grain: GrainSettings): SyncState {
+  const [state, setState] = useState<SyncState>('off');
+  const [db, setDb] = useState<any>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!lab || !window.claude?.use) return;
+    let alive = true;
+    window.claude.use('db').then((d) => alive && d && setDb(d)).catch(() => {});
+    // Palette changes come from the corner switcher: re-sync on those too.
+    const observer = new MutationObserver(() => setTick((n) => n + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-theme'] });
+    return () => { alive = false; observer.disconnect(); };
+  }, [lab]);
+
+  useEffect(() => {
+    if (!db) return;
+    setState('saving');
+    const t = setTimeout(async () => {
+      let palette = 'original';
+      try { palette = localStorage.getItem('palette-preview') ?? 'original'; } catch {}
+      try {
+        await db.doc('lab/current').set({ bust: settings, grain, palette, savedAt: new Date().toISOString() });
+        setState('synced');
+      } catch {
+        setState('error');
+      }
+    }, 900);
+    return () => clearTimeout(t);
+  }, [db, settings, grain, tick]);
+
+  return state;
+}
+
 function load(): DitherSettings {
-  const fallback = PRESETS[DEFAULT_PRESET]!.settings;
+  const fallback = SITE_LOOK.bust;
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
     return saved ? { ...fallback, ...saved } : fallback;
@@ -43,11 +111,16 @@ const MODE_LABELS: Record<string, string> = {
 };
 const INTRO_LABELS: Record<string, string> = { converge: 'Converge', resolve: 'Resolve', scan: 'Scan', none: 'None' };
 
-function Panel({ settings: s, onChange, onReplay }: {
+function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync }: {
   settings: DitherSettings;
   onChange: (s: DitherSettings) => void;
   onReplay: () => void;
+  grain: GrainSettings;
+  onGrainChange: (g: GrainSettings) => void;
+  sync: SyncState;
 }) {
+  const setG = <K extends keyof GrainSettings>(key: K, value: GrainSettings[K]) => onGrainChange({ ...g, [key]: value });
+  const activeGrain = Object.entries(GRAIN_PRESETS).find(([, p]) => JSON.stringify(p.settings) === JSON.stringify(g))?.[0];
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
   const set = <K extends keyof DitherSettings>(key: K, value: DitherSettings[K]) => onChange({ ...s, [key]: value });
@@ -154,6 +227,44 @@ function Panel({ settings: s, onChange, onReplay }: {
             <PageColorRow label="Muted text" cssVar="--color-text-muted" value={s.pageTextMuted} onChange={(v) => set('pageTextMuted', v)} />
           </Section>
 
+          <Section title="Grain">
+            <div className="lab__presets">
+              {Object.entries(GRAIN_PRESETS).map(([key, p]) => (
+                <button key={key} type="button" className="lab__preset" aria-pressed={activeGrain === key} onClick={() => onGrainChange({ ...p.settings })} title={p.note}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            {g.type !== 'none' && (
+              <>
+                <Row label="Type">
+                  <Select value={g.type} options={GRAIN_TYPES} labels={{ none: 'None', film: 'Film', paper: 'Paper', dots: 'Dot screen', scanlines: 'Scanlines', dither: 'Dither vignette', stipple: 'Stipple' }} onChange={(v) => setG('type', v)} />
+                </Row>
+                <Slider label="Opacity" value={g.opacity} min={0} max={1} step={0.01} onChange={(v) => setG('opacity', v)} />
+                <Slider label="Scale" value={g.scale} min={1} max={8} step={0.5} unit="×" onChange={(v) => setG('scale', v)} />
+                {(g.type === 'film' || g.type === 'paper') && (
+                  <Slider label="Contrast" value={g.contrast} min={0.2} max={3} step={0.05} onChange={(v) => setG('contrast', v)} />
+                )}
+                {(g.type === 'dots' || g.type === 'scanlines' || g.type === 'dither' || g.type === 'stipple') && (
+                  <Slider label={g.type === 'dither' ? 'Base dither' : 'Density'} value={g.density} min={0} max={1} step={0.01} onChange={(v) => setG('density', v)} />
+                )}
+                {(g.type === 'film' || g.type === 'paper' || g.type === 'scanlines' || g.type === 'stipple') && (
+                  <Slider label="Animation" value={g.speed} min={0} max={30} step={1} unit="fps" onChange={(v) => setG('speed', v)} />
+                )}
+                <Slider label="Vignette" value={g.vignette} min={0} max={1} step={0.01} onChange={(v) => setG('vignette', v)} />
+                <Row label="Blend">
+                  <Select value={g.blend} options={BLENDS} onChange={(v) => setG('blend', v)} />
+                </Row>
+                {(g.type === 'dots' || g.type === 'scanlines' || g.type === 'dither' || g.type === 'stipple') && (
+                  <ColorRow label="Colour" value={g.color} onChange={(v) => setG('color', v)} />
+                )}
+                <Row label="Layer">
+                  <Select value={g.layer} options={['over', 'under'] as const} labels={{ over: 'Over everything', under: 'Under content' }} onChange={(v) => setG('layer', v)} />
+                </Row>
+              </>
+            )}
+          </Section>
+
           <Section title="Ornament">
             <Check label="Pattern behind the bust" checked={s.ornament} onChange={(v) => set('ornament', v)} />
             {s.ornament && (
@@ -166,6 +277,9 @@ function Panel({ settings: s, onChange, onReplay }: {
             )}
           </Section>
 
+          <p className="lab__sync" data-state={sync}>
+            {sync === 'synced' ? 'Saved for Claude' : sync === 'saving' ? 'Saving…' : sync === 'error' ? 'Could not save for Claude' : 'Saved in this browser'}
+          </p>
           <div className="lab__footer">
             <button type="button" className="lab__button" onClick={copy}>{copied ? 'Copied' : 'Copy settings'}</button>
             <button type="button" className="lab__button" onClick={() => applyPreset(DEFAULT_PRESET)}>Reset</button>
@@ -404,5 +518,8 @@ const css = `
 .lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--lab-border); border-radius: var(--radius-sm); background: none; }
 .lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--lab-muted); }
 .lab__check input { accent-color: var(--lab-accent); }
+.lab__sync { margin: 0; font-size: 11px; color: var(--lab-muted); }
+.lab__sync[data-state='synced']::before { content: '● '; color: #33c481; }
+.lab__sync[data-state='error'] { color: #ff8b93; }
 .lab__footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--lab-border); }
 `;

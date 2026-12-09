@@ -34,7 +34,7 @@ const options = [
   class ThemeSwitcher extends HTMLElement {
     connectedCallback() {
       const select = this.querySelector('select')!;
-      let saved = 'variant-light';
+      let saved = (document.documentElement.dataset.defaultPalette as string) || 'original';
       try { saved = localStorage.getItem(KEY) ?? saved; } catch {}
       select.value = saved;
       apply(saved);

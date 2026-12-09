@@ -1,0 +1,45 @@
+---
+/**
+ * Page grain layer. Renders SITE_LOOK.grain; in lab builds the panel
+ * replaces it live through the `look:grain` event or saved settings.
+ */
+import { SITE_LOOK } from '@/data/look';
+const lab = import.meta.env.PUBLIC_LAB === 'true';
+---
+
+<site-grain data-settings={JSON.stringify(SITE_LOOK.grain)} data-lab={lab ? '' : undefined} aria-hidden="true"></site-grain>
+
+<script>
+  import { renderGrain, GRAIN_STORAGE_KEY, type GrainSettings } from '@/components/grain/grain';
+
+  class SiteGrain extends HTMLElement {
+    private cleanup = () => {};
+    private settings!: GrainSettings;
+
+    connectedCallback() {
+      this.settings = JSON.parse(this.dataset.settings ?? '{}');
+      if (this.hasAttribute('data-lab')) {
+        try {
+          const saved = localStorage.getItem(GRAIN_STORAGE_KEY);
+          if (saved) this.settings = { ...this.settings, ...JSON.parse(saved) };
+        } catch {}
+        addEventListener('look:grain', (e) => {
+          this.settings = (e as CustomEvent<GrainSettings>).detail;
+          this.draw();
+        });
+      }
+      // Colours can follow theme tokens: redraw when the theme changes.
+      new MutationObserver(() => this.draw()).observe(document.documentElement, {
+        attributes: true, attributeFilter: ['data-palette', 'data-theme', 'style'],
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.draw());
+      this.draw();
+    }
+
+    draw() {
+      this.cleanup();
+      this.cleanup = renderGrain(this, this.settings);
+    }
+  }
+  customElements.define('site-grain', SiteGrain);
+</script>
