@@ -1,4 +1,4 @@
-# sebastiannikol.de
+# portfolio — sebastiannikol.de
 
 Portfolio of Sebastian Nikol. Built with [Astro](https://astro.build) and React islands
 (react-three-fiber) for the 3D parts. Deployed to GitHub Pages by
