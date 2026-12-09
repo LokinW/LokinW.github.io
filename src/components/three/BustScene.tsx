@@ -29,7 +29,9 @@ function Bust({ onReady }: { onReady: () => void }) {
   // Normalise size/position and give every mesh the site's stone material.
   const model = useMemo(() => {
     const root = scene.clone(true);
-    const material = new THREE.MeshStandardMaterial({ color: '#888878', roughness: 0.9, metalness: 0 });
+    // The model ships without normals; flat shading derives them per face,
+    // which reproduces the original sculpt's faceted detail exactly.
+    const material = new THREE.MeshStandardMaterial({ color: '#888878', roughness: 0.9, metalness: 0, flatShading: true });
     root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = material;
     });

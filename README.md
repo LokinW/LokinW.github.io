@@ -33,7 +33,7 @@ src/
   scripts/reveal.ts    scroll-reveal motion primitive (data-reveal)
   assets/              images (optimised to responsive WebP at build time)
 public/
-  models/bust.glb      optimised 3D bust (Draco, ~360 KB)
+  models/bust.glb      optimised 3D bust (all 400k triangles, Draco, ~560 KB)
   draco/               self-hosted Draco decoder
   docs/, media/        PDFs and video
 assets-src/            high-poly source files (not deployed)
@@ -68,5 +68,6 @@ scripts/optimize-model.mjs   rebuilds public/models/bust.glb from assets-src/
 
 `BustScene.tsx` is a client-only island (`client:only="react"`), so three.js loads only
 on the home page and never blocks first paint. To change the model, replace
-`assets-src/bust-source.glb` and run `npm run optimize:model`
-(`-- --ratio 0.2` for fewer triangles).
+`assets-src/bust-source.glb` and run `npm run optimize:model`. The model is stored
+without normals and rendered with `flatShading`, so don't simplify it or add smooth
+normals: that's what blurs the sculpted detail.
