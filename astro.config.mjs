@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 // Preview builds (published as a Claude artifact) can't use names that start
 // with "_", so they put assets in /assets and strip leading underscores.
 const preview = process.env.PREVIEW_BUILD === 'true';
+/** @param {string} n */
 const strip = (n) => n.replace(/(^|\/)_+/g, '$1');
 
 export default defineConfig({

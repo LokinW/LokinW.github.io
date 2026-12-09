@@ -1,0 +1,291 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import BustScene from './BustScene';
+import {
+  DEFAULT_PRESET, DOT_SHAPES, INTROS, MATRICES, MODES, PRESETS, STORAGE_KEY, THEME_COLORS, resolveColor,
+  type DitherSettings,
+} from './dither/settings';
+
+/**
+ * The bust plus, when `lab` is on, a panel to switch styles and fine-tune
+ * them. Without `lab` it renders the default preset and nothing else.
+ */
+export default function BustLab({ lab = false }: { lab?: boolean }) {
+  const [settings, setSettings] = useState<DitherSettings>(() => (lab ? load() : PRESETS[DEFAULT_PRESET]!.settings));
+  const [replay, setReplay] = useState(0);
+
+  useEffect(() => {
+    if (!lab) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch {}
+  }, [lab, settings]);
+
+  return (
+    <>
+      <BustScene settings={settings} replay={replay} />
+      {lab && <Panel settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)} />}
+    </>
+  );
+}
+
+function load(): DitherSettings {
+  const fallback = PRESETS[DEFAULT_PRESET]!.settings;
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    return saved ? { ...fallback, ...saved } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const MODE_LABELS: Record<string, string> = {
+  halftone: 'Halftone', dither: '1-bit dither', ascii: 'ASCII', mosaic: 'Glyph mosaic', pixel: 'Pixel posterize',
+};
+const INTRO_LABELS: Record<string, string> = { converge: 'Converge', resolve: 'Resolve', scan: 'Scan', none: 'None' };
+
+function Panel({ settings: s, onChange, onReplay }: {
+  settings: DitherSettings;
+  onChange: (s: DitherSettings) => void;
+  onReplay: () => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const set = <K extends keyof DitherSettings>(key: K, value: DitherSettings[K]) => onChange({ ...s, [key]: value });
+  const setColor = (i: number, value: string) => {
+    const colors = [...s.colors] as DitherSettings['colors'];
+    colors[i] = value;
+    onChange({ ...s, colors });
+  };
+  const applyPreset = (key: string) => {
+    onChange({ ...PRESETS[key]!.settings });
+    onReplay();
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(s, null, 2));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {}
+  };
+  const activePreset = Object.entries(PRESETS).find(([, p]) => JSON.stringify(p.settings) === JSON.stringify(s))?.[0];
+  const colorNames = colorLabels(s.mode);
+
+  return (
+    <aside className="lab" data-open={open || undefined} aria-label="Bust style controls">
+      <style>{css}</style>
+      <button className="lab__toggle" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? 'Hide controls' : 'Bust style'}
+      </button>
+      {open && (
+        <div className="lab__body">
+          <Section title="Direction">
+            <div className="lab__presets">
+              {Object.entries(PRESETS).map(([key, p]) => (
+                <button key={key} type="button" className="lab__preset" aria-pressed={activePreset === key} onClick={() => applyPreset(key)} title={p.note}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Intro">
+            <Row label="Style">
+              <Select value={s.intro} options={INTROS} labels={INTRO_LABELS} onChange={(v) => { set('intro', v); onReplay(); }} />
+            </Row>
+            <Slider label="Duration" value={s.introDuration} min={0.6} max={6} step={0.1} unit="s" onChange={(v) => set('introDuration', v)} />
+            <Check label="Coarse → fine grid" checked={s.coarseToFine} onChange={(v) => set('coarseToFine', v)} />
+            <button type="button" className="lab__button lab__button--primary" onClick={onReplay}>Replay intro</button>
+          </Section>
+
+          <Section title="Marks">
+            <Row label="Mode">
+              <Select value={s.mode} options={MODES} labels={MODE_LABELS} onChange={(v) => set('mode', v)} />
+            </Row>
+            <Slider label="Cell size" value={s.cell} min={2} max={24} step={1} unit="px" onChange={(v) => set('cell', v)} />
+            {(s.mode === 'dither' || s.mode === 'pixel') && (
+              <>
+                <Row label="Matrix">
+                  <Select value={s.matrix} options={MATRICES} onChange={(v) => set('matrix', v)} />
+                </Row>
+                <Slider label="Gap" value={s.gap} min={0} max={0.6} step={0.02} onChange={(v) => set('gap', v)} />
+                <Slider label="Threshold" value={s.threshold} min={-0.5} max={0.5} step={0.01} onChange={(v) => set('threshold', v)} />
+              </>
+            )}
+            {s.mode === 'halftone' && (
+              <>
+                <Row label="Shape">
+                  <Select value={s.dotShape} options={DOT_SHAPES} onChange={(v) => set('dotShape', v)} />
+                </Row>
+                <Slider label="Dot scale" value={s.dotScale} min={0.4} max={1.6} step={0.01} onChange={(v) => set('dotScale', v)} />
+              </>
+            )}
+            {s.mode === 'ascii' && (
+              <Row label="Characters">
+                <input className="lab__input" value={s.charset} onChange={(e) => e.target.value.length > 1 && set('charset', e.target.value)} spellCheck={false} />
+              </Row>
+            )}
+          </Section>
+
+          <Section title="Tone">
+            <Slider label="Contrast" value={s.contrast} min={0.5} max={3} step={0.05} onChange={(v) => set('contrast', v)} />
+            <Slider label="Brightness" value={s.brightness} min={-0.5} max={0.5} step={0.01} onChange={(v) => set('brightness', v)} />
+            <Slider label="Gamma" value={s.gamma} min={0.4} max={2.5} step={0.05} onChange={(v) => set('gamma', v)} />
+            <Slider label="Light angle" value={s.lightAngle} min={-180} max={180} step={1} unit="°" onChange={(v) => set('lightAngle', v)} />
+            <Slider label="Ambient" value={s.ambient} min={0} max={1} step={0.01} onChange={(v) => set('ambient', v)} />
+          </Section>
+
+          <Section title="Colour">
+            {colorNames.map((name, i) => (
+              <ColorRow key={name} label={name} value={s.colors[i]!} onChange={(v) => setColor(i, v)} />
+            ))}
+          </Section>
+
+          <Section title="Ornament">
+            <Check label="Pattern behind the bust" checked={s.ornament} onChange={(v) => set('ornament', v)} />
+            {s.ornament && (
+              <>
+                <ColorRow label="Colour" value={s.ornamentColor} onChange={(v) => set('ornamentColor', v)} />
+                <Slider label="Tile size" value={s.ornamentScale} min={6} max={40} step={1} unit="cells" onChange={(v) => set('ornamentScale', v)} />
+                <Slider label="Opacity" value={s.ornamentOpacity} min={0.1} max={1} step={0.01} onChange={(v) => set('ornamentOpacity', v)} />
+                <Slider label="Edge fade" value={s.ornamentFade} min={0} max={1} step={0.01} onChange={(v) => set('ornamentFade', v)} />
+              </>
+            )}
+          </Section>
+
+          <div className="lab__footer">
+            <button type="button" className="lab__button" onClick={copy}>{copied ? 'Copied' : 'Copy settings'}</button>
+            <button type="button" className="lab__button" onClick={() => applyPreset(DEFAULT_PRESET)}>Reset</button>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function colorLabels(mode: DitherSettings['mode']): string[] {
+  switch (mode) {
+    case 'halftone': return ['Dots', 'Dots (dark)'];
+    case 'dither': return ['Pixels'];
+    case 'ascii': return ['Bright chars', 'Dim chars', 'Intro flicker'];
+    case 'mosaic': return ['Ramp 3', 'Ramp 2', 'Ramp 4 (light)', 'Ramp 1 (dark)'];
+    case 'pixel': return ['Mid tone', 'Shadow', 'Highlight'];
+  }
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="lab__section">
+      <legend>{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="lab__row">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Slider({ label, value, min, max, step, unit = '', onChange }: {
+  label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void;
+}) {
+  const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+  return (
+    <label className="lab__row">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <output>{value.toFixed(decimals)}{unit && ` ${unit}`}</output>
+    </label>
+  );
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="lab__check">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function Select<T extends string>({ value, options, labels, onChange }: {
+  value: T; options: readonly T[]; labels?: Record<string, string>; onChange: (v: T) => void;
+}) {
+  return (
+    <select className="lab__input" value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map((o) => <option key={o} value={o}>{labels?.[o] ?? o}</option>)}
+    </select>
+  );
+}
+
+function ColorRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const isToken = value.startsWith('--');
+  const [hex, setHex] = useState(() => toHex(resolveColor(value)));
+  useEffect(() => setHex(toHex(resolveColor(value))), [value]);
+  return (
+    <label className="lab__row">
+      <span>{label}</span>
+      <select className="lab__input" value={isToken ? value : 'custom'} onChange={(e) => onChange(e.target.value === 'custom' ? hex : e.target.value)}>
+        {THEME_COLORS.map((t) => <option key={t} value={t}>{t.replace('--color-', '')}</option>)}
+        <option value="custom">custom</option>
+      </select>
+      <input type="color" className="lab__swatch" value={hex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} custom colour`} />
+    </label>
+  );
+}
+
+function toHex(color: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color;
+  const c = document.createElement('canvas').getContext('2d');
+  if (!c) return '#ffffff';
+  c.fillStyle = color;
+  const v = c.fillStyle;
+  return typeof v === 'string' && v.startsWith('#') ? v : '#ffffff';
+}
+
+const css = `
+.lab {
+  position: fixed; top: var(--space-4); right: var(--space-4); z-index: calc(var(--z-header) + 2);
+  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100svh - 2 * var(--space-4)); display: flex; flex-direction: column;
+  border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  color: var(--color-text); font: 13px/1.4 var(--font-sans); box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+}
+.lab:not([data-open]) { width: auto; }
+.lab__toggle {
+  padding: var(--space-2) var(--space-3); text-align: left; font-weight: 600; font-size: 13px;
+  border-bottom: 1px solid transparent;
+}
+.lab[data-open] .lab__toggle { border-bottom-color: var(--color-border); }
+.lab__body { overflow-y: auto; padding: var(--space-2) var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
+.lab__section { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.lab__section legend {
+  padding: 0 0 var(--space-1); font-size: 11px; font-weight: 600; color: var(--color-text-muted);
+}
+.lab__presets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
+.lab__preset, .lab__button {
+  padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);
+  background: var(--color-surface-raised); color: var(--color-text); font-size: 12px; text-align: center;
+}
+.lab__preset:hover, .lab__button:hover { border-color: var(--color-border-strong); }
+.lab__preset[aria-pressed='true'], .lab__button--primary {
+  background: var(--color-action); border-color: var(--color-action); color: var(--color-action-text);
+}
+.lab__row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.lab__row > span { color: var(--color-text-muted); }
+.lab__row output { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.lab__row input[type='range'] { width: 100%; accent-color: var(--color-action); }
+.lab__row > .lab__input:only-of-type:last-child { grid-column: 2 / -1; }
+.lab__input {
+  width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--color-border);
+  background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 12px;
+}
+.lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: none; }
+.lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.lab__check input { accent-color: var(--color-action); }
+.lab__footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+`;

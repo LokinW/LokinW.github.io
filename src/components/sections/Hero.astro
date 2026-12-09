@@ -1,10 +1,13 @@
 ---
-import BustScene from '../three/BustScene';
+import BustLab from '../three/BustLab';
+
+// The style lab panel ships only in preview builds (PUBLIC_LAB=true).
+const lab = import.meta.env.PUBLIC_LAB === 'true';
 import Button from '../ui/Button.astro';
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-  <BustScene client:only="react" />
+  <BustLab client:only="react" lab={lab} />
   <div class="hero__content container">
     <h1 class="hero__title" id="hero-title" data-intro>Ich bin Sebastian.</h1>
     <p class="hero__description" data-intro>
