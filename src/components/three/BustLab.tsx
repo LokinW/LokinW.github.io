@@ -253,7 +253,7 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
         {THEME_COLORS.map((t) => <option key={t} value={t}>{t.replace('--color-', '')}</option>)}
         <option value="custom">custom</option>
       </select>
-      <input type="color" className="lab__swatch" value={hex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} custom colour`} />
+      <HexField label={label} value={hex} onCommit={onChange} />
     </label>
   );
 }
@@ -285,9 +285,67 @@ function PageColorRow({ label, cssVar, value, onChange }: {
         <option value="theme">theme</option>
         <option value="custom">custom</option>
       </select>
-      <input type="color" className="lab__swatch" value={value || themeHex} onChange={(e) => onChange(e.target.value)} aria-label={`${label} colour`} />
+      <HexField label={label} value={value || themeHex} onCommit={onChange} />
     </label>
   );
+}
+
+/**
+ * Hex text field plus swatch. Pasting applies at once; typing applies on
+ * Enter or blur once the value parses. Escape reverts.
+ */
+function HexField({ label, value, onCommit }: { label: string; value: string; onCommit: (hex: string) => void }) {
+  const [text, setText] = useState(value);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => { setText(value); setInvalid(false); }, [value]);
+  const commit = (raw: string) => {
+    const hex = parseColor(raw);
+    if (!hex) { setInvalid(true); return; }
+    setInvalid(false);
+    setText(hex);
+    if (hex !== value) onCommit(hex);
+  };
+  return (
+    <span className="lab__color">
+      <input
+        className="lab__input lab__hex"
+        value={text}
+        spellCheck={false}
+        autoComplete="off"
+        aria-label={`${label} hex`}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => { setText(e.target.value); const h = parseColor(e.target.value, true); if (h) { setInvalid(false); if (h !== value) onCommit(h); } }}
+        onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text'); setText(t.trim()); commit(t); }}
+        onBlur={() => commit(text)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commit(text); }
+          if (e.key === 'Escape') { setText(value); setInvalid(false); }
+        }}
+        onFocus={(e) => e.target.select()}
+      />
+      <input type="color" className="lab__swatch" value={value} onChange={(e) => onCommit(e.target.value)} aria-label={`${label} colour picker`} />
+    </span>
+  );
+}
+
+/**
+ * '#ff2d5a', 'ff2d5a', '#f25', 'F25', 'rgb(255 45 90)', 'red' → '#ff2d5a'.
+ * With `strict`, only full 6-digit hex counts (so typing "#ff" doesn't apply).
+ */
+function parseColor(input: string, strict = false): string | null {
+  const s = input.trim().replace(/;$/, '').replace(/^["']|["']$/g, '');
+  const hex = s.replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/i.test(hex)) return '#' + hex.toLowerCase();
+  if (strict) return null;
+  if (/^[0-9a-f]{3}$/i.test(hex)) return '#' + [...hex.toLowerCase()].map((c) => c + c).join('');
+  if (!s) return null;
+  // Anything else CSS understands (rgb(), hsl(), oklch(), names).
+  const probe = document.createElement('canvas').getContext('2d');
+  if (!probe || !CSS.supports('color', s)) return null;
+  probe.fillStyle = '#000';
+  probe.fillStyle = s;
+  const v = probe.fillStyle;
+  return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
 }
 
 function toHex(color: string): string {
@@ -304,7 +362,7 @@ const css = `
   --lab-bg: #1b1c20; --lab-raised: #26282d; --lab-field: #121316; --lab-border: #34363d; --lab-border-strong: #4a4d56;
   --lab-text: #ececef; --lab-muted: #9b9ea8; --lab-accent: #4e9aff; --lab-on-accent: #0b0c0e;
   position: fixed; top: var(--space-4); right: var(--space-4); z-index: calc(var(--z-header) + 2);
-  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  width: min(22.5rem, calc(100vw - 2 * var(--space-4)));
   max-height: calc(100svh - 2 * var(--space-4)); display: flex; flex-direction: column;
   border: 1px solid var(--lab-border); border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--lab-bg) 92%, transparent);
@@ -340,6 +398,9 @@ const css = `
   width: 100%; min-width: 0; padding: 4px 6px; border-radius: var(--radius-sm); border: 1px solid var(--lab-border);
   background: var(--lab-field); color: var(--lab-text); font: inherit; font-size: 12px;
 }
+.lab__color { display: flex; align-items: center; gap: 4px; }
+.lab__hex { width: 5.6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+.lab__hex[aria-invalid] { border-color: #ff6576; color: #ff8b93; }
 .lab__swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--lab-border); border-radius: var(--radius-sm); background: none; }
 .lab__check { display: flex; align-items: center; gap: var(--space-2); color: var(--lab-muted); }
 .lab__check input { accent-color: var(--lab-accent); }
