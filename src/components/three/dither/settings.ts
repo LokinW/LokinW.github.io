@@ -70,6 +70,9 @@ export interface DitherSettings {
   bustX: number;
   bustY: number;
   bustZoom: number;
+  /** Framing on portrait screens (phones): vertical offset and zoom; centred horizontally. */
+  bustYPortrait: number;
+  bustZoomPortrait: number;
   /** Hero text intro, timed against the bust intro. */
   textStart: number;      // 0–1: when in the bust intro the text starts
   textDuration: number;   // ms
@@ -115,6 +118,8 @@ const base: DitherSettings = {
   bustX: 0.3,
   bustY: -0.55,
   bustZoom: 2,
+  bustYPortrait: 0.12,
+  bustZoomPortrait: 1.05,
   textStart: 0.78,
   textDuration: 400,
   textEase: 'expo',
@@ -176,6 +181,7 @@ export const PRESETS: Record<string, { label: string; note: string; settings: Di
  */
 export const KEEP_ON_PRESET = [
   'pageBg', 'pageText', 'pageTextMuted', 'pageScreen', 'turnSeconds', 'bustX', 'bustY', 'bustZoom',
+  'bustYPortrait', 'bustZoomPortrait',
   'textStart', 'textDuration', 'textEase', 'textScale', 'textDistance', 'textDirection', 'textStagger', 'textBlur',
 ] as const satisfies readonly (keyof DitherSettings)[];
 

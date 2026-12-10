@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import BustScene, { hasWebGL } from './BustScene';
 import {
   applyPageColors, applyPreset as presetWithPage, migrate, TEXT_DIRECTIONS, TEXT_EASES,
@@ -63,12 +64,15 @@ export default function BustLab({ lab = false }: { lab?: boolean }) {
   return (
     <>
       <BustScene settings={settings} display={display} replay={replay} onIntroStart={onIntroStart} />
-      {lab && (
+      {lab && createPortal(
         <Panel
           settings={settings} onChange={setSettings} onReplay={() => setReplay((n) => n + 1)}
           grain={grain} onGrainChange={setGrain} sync={sync}
           display={display} onDisplayChange={setDisplay}
-        />
+        />,
+        // Rendered at the top level: inside the hero card it would be
+        // clipped by the card and covered by the site header.
+        document.body,
       )}
     </>
   );
@@ -310,6 +314,8 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
             <Slider label="Position X" value={s.bustX} min={-1} max={1} step={0.01} onChange={(v) => set('bustX', v)} />
             <Slider label="Position Y" value={s.bustY} min={-1} max={1} step={0.01} onChange={(v) => set('bustY', v)} />
             <Slider label="Zoom" value={s.bustZoom} min={0.5} max={3} step={0.01} unit="×" onChange={(v) => set('bustZoom', v)} />
+            <Slider label="Mobile Y" value={s.bustYPortrait} min={-1} max={1} step={0.01} onChange={(v) => set('bustYPortrait', v)} />
+            <Slider label="Mobile zoom" value={s.bustZoomPortrait} min={0.4} max={2.5} step={0.01} unit="×" onChange={(v) => set('bustZoomPortrait', v)} />
           </Section>
 
           <Section title="Marks">
@@ -362,6 +368,7 @@ function Panel({ settings: s, onChange, onReplay, grain: g, onGrainChange, sync,
           </Section>
 
           <Section title="Page">
+            <PaletteRow />
             <PageColorRow label="Screen card" cssVar="--color-screen" value={s.pageScreen} onChange={(v) => set('pageScreen', v)} />
             <PageColorRow label="Background" cssVar="--color-bg" value={s.pageBg} onChange={(v) => set('pageBg', v)} />
             <PageColorRow label="Text" cssVar="--color-text" value={s.pageText} onChange={(v) => set('pageText', v)} />
@@ -521,6 +528,34 @@ function ColorRow({ label, value, onChange }: { label: string; value: string; on
   );
 }
 
+/** The palette switch (same storage as the corner switcher it replaces in the lab). */
+function PaletteRow() {
+  const KEY = 'palette-preview';
+  const [value, setValue] = useState(() => {
+    try { return localStorage.getItem(KEY) ?? document.documentElement.dataset.defaultPalette ?? 'original'; } catch { return 'original'; }
+  });
+  const apply = (v: string) => {
+    const d = document.documentElement.dataset;
+    delete d.palette; delete d.theme;
+    if (v !== 'original') {
+      d.palette = 'variant';
+      if (v !== 'variant-auto') d.theme = v === 'variant-dark' ? 'dark' : 'light';
+    }
+    try { localStorage.setItem(KEY, v); } catch {}
+    setValue(v);
+  };
+  return (
+    <Row label="Palette">
+      <Select
+        value={value}
+        options={['original', 'variant-light', 'variant-dark', 'variant-auto'] as const}
+        labels={{ original: 'Original', 'variant-light': 'Variante hell', 'variant-dark': 'Variante dunkel', 'variant-auto': 'Variante (System)' }}
+        onChange={apply}
+      />
+    </Row>
+  );
+}
+
 /** Theme value by default; a custom colour once picked. "Theme" clears it. */
 function PageColorRow({ label, cssVar, value, onChange }: {
   label: string; cssVar: string; value: string; onChange: (v: string) => void;
@@ -671,5 +706,31 @@ const css = `
 .lab__sync { margin: 0; font-size: 11px; color: var(--lab-muted); }
 .lab__sync[data-state='synced']::before { content: '● '; color: #33c481; }
 .lab__sync[data-state='error'] { color: #ff8b93; }
+/* The panel carries the palette switch; hide the separate corner one. */
+body:has(.lab) theme-switcher { display: none; }
+
+@media (max-width: 700px) {
+  .lab {
+    top: auto; right: 0; left: 0; bottom: 0;
+    width: 100%; max-height: 60svh;
+    border-radius: 18px 18px 0 0; border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .lab:not([data-open]) {
+    left: auto; right: var(--space-3); bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+    width: auto; border-radius: var(--radius-full); border-bottom: 1px solid var(--lab-border); padding-bottom: 0;
+  }
+  .lab__toggle { padding: var(--space-3) var(--space-4); font-size: 14px; text-align: center; }
+  .lab[data-open] .lab__toggle::before {
+    content: ''; display: block; width: 36px; height: 4px; margin: 0 auto var(--space-2);
+    border-radius: 2px; background: var(--lab-border-strong);
+  }
+  .lab__body { font-size: 14px; overscroll-behavior: contain; }
+  .lab__row { grid-template-columns: 6.5rem minmax(0, 1fr) auto; min-height: 36px; }
+  .lab__row input[type='range'] { height: 28px; }
+  .lab__preset, .lab__button { padding: 10px 8px; font-size: 13px; }
+  .lab__input { padding: 7px 8px; font-size: 16px; }   /* 16px: no zoom-on-focus in iOS */
+  .lab__hex { font-size: 14px; width: 6.2rem; }
+}
 .lab__footer { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--lab-border); }
 `;

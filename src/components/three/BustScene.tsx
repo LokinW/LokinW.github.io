@@ -56,10 +56,13 @@ function Bust({ onReady, settings }: { onReady: () => void; settings: DitherSett
   const viewport = useThree((s) => s.viewport);
   const portrait = viewport.width < viewport.height;
   const fit = Math.min(1, (viewport.width * 1.05) / model.footprint);
-  // Framing inside the card. On portrait screens the bust is centred.
-  const zoom = settings.bustZoom * fit;
+  // Framing inside the card: separate values for portrait (phones), where
+  // the bust is centred and sized against the width.
+  const zoom = portrait ? (settings.bustZoomPortrait ?? 1.05) * fit : settings.bustZoom * fit;
   const x = portrait ? 0 : (settings.bustX * viewport.width) / 2;
-  const y = (settings.bustY * viewport.height) / 2 + 0.6 * fit + (1 - fit) * 0.9;
+  const y = portrait
+    ? ((settings.bustYPortrait ?? 0.12) * viewport.height) / 2
+    : (settings.bustY * viewport.height) / 2 + 0.6 * fit + (1 - fit) * 0.9;
 
   useEffect(onReady, [onReady]);
 
